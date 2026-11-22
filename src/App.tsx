@@ -1,80 +1,692 @@
-import React, { useState } from 'react';
-import { Scene0_Intro } from './scenes/Scene0_Intro';
-import { Scene1_Size } from './scenes/Scene1_Size';
-import { SceneId } from './types';
-import { Sparkles, RotateCcw } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Home, LayoutGrid, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
+import fairnessFavicon from './assets/favicons/fairness.svg';
+import numbersFavicon from './assets/favicons/numbers.svg';
+import paradoxFavicon from './assets/favicons/paradox.svg';
+import { ScratcherOverlay, type ScratcherHandle } from './components/ScratcherOverlay';
+import { SplashNetworkCanvas } from './components/SplashNetworkCanvas';
+import { readEpisodeFromHash, writeEpisodeToHash, type EpisodeId } from './core/episodes';
+import type { MainSpecies } from './core/gameData';
+import { playSound, setMuted, startMusic } from './core/sound';
+import { CircleEvolutionScene, type CircleMode } from './scenes/CircleEvolutionScene';
+import { EndingScene } from './scenes/EndingScene';
+import { HubScene } from './scenes/HubScene';
+import { MagicReportScene } from './scenes/MagicReportScene';
+import { MetricDeskScene } from './scenes/MetricDeskScene';
+import { NumbersCircleScene, type NumbersCircleMode } from './scenes/NumbersCircleScene';
+import { NumbersEndingScene } from './scenes/NumbersEndingScene';
+import { NumbersPredictScene } from './scenes/NumbersPredictScene';
+import { NumbersRevealScene } from './scenes/NumbersRevealScene';
+import { NumbersSplashScene } from './scenes/NumbersSplashScene';
+import { PredictScene } from './scenes/PredictScene';
+import { RevealScene } from './scenes/RevealScene';
+import { SplashScene } from './scenes/SplashScene';
+import { TableMatchScene } from './scenes/TableMatchScene';
+import { TextSlide, type TextSlideData } from './scenes/TextSlide';
+import { TrilogyScene } from './scenes/TrilogyScene';
 
-export const App: React.FC = () => {
-  const [currentScene, setCurrentScene] = useState<SceneId>('intro');
+type FairnessSlideDef =
+  | { id: string; dot: number; label: string; kind: 'splash'; dark?: boolean }
+  | { id: string; dot: number; label: string; kind: 'text'; dark?: boolean; data: TextSlideData }
+  | { id: string; dot: number; label: string; kind: 'match'; mode: 'warmup' | 'gauntlet' }
+  | { id: string; dot: number; label: string; kind: 'reveal' }
+  | { id: string; dot: number; label: string; kind: 'predict' }
+  | { id: string; dot: number; label: string; kind: 'trilogy' }
+  | { id: string; dot: number; label: string; kind: 'circle'; mode: CircleMode }
+  | { id: string; dot: number; label: string; kind: 'ending'; dark: true };
+
+type NumbersSlideDef =
+  | { id: string; dot: number; label: string; kind: 'numbers-splash'; dark?: boolean }
+  | { id: string; dot: number; label: string; kind: 'text'; dark?: boolean; data: TextSlideData }
+  | { id: string; dot: number; label: string; kind: 'magic-report' }
+  | { id: string; dot: number; label: string; kind: 'metric-desk' }
+  | { id: string; dot: number; label: string; kind: 'numbers-reveal' }
+  | { id: string; dot: number; label: string; kind: 'numbers-predict' }
+  | { id: string; dot: number; label: string; kind: 'numbers-trilogy' }
+  | { id: string; dot: number; label: string; kind: 'numbers-circle'; mode: NumbersCircleMode }
+  | { id: string; dot: number; label: string; kind: 'numbers-ending'; dark: true };
+
+const FAIRNESS_SLIDES: FairnessSlideDef[] = [
+  { id: 'splash', dot: 0, label: '封面', kind: 'splash' },
+  {
+    id: 'intro-text',
+    dot: 1,
+    label: '开场',
+    kind: 'text',
+    data: {
+      prose: true,
+      lines: [
+        <>在尼泊尔的一个村庄，公平曾经闹出过一场笑话。</>,
+        <>
+          村里拿到了一笔建自来水系统的钱，买回了一批崭新的长水管。
+          <br />
+          为了做到绝对「公平」，村民们决定把每根长水管按户数锯开，
+          <br />
+          分给每家一根长度完全一样的短管——
+          <br />
+          结果，全村再也没剩下够长的水管，供水系统彻底修不起来了。
+        </>,
+        <>
+          听起来很荒唐，对吧？可只要一涉及「怎么分」，现实中的我们每天都在为此争执。
+          <br />
+          同样是一句「要公平」，有人看重功劳，有人看重需要，有人只想钻空子。
+          <br />
+          所以，我们难免会有这样的疑问：
+        </>,
+        <>
+          <b>为什么所有人都高喊着要公平，最后却越分越不服气？</b>
+          <br />
+          <b>为什么同样是一份好心，换一条规则，就会把一群人逼成完全不同的模样？</b>
+        </>,
+        <>光靠讲道理很难想明白——不如，先来玩一个关于分蛋糕的小游戏。</>,
+      ],
+      cta: '…我们来玩个游戏吧 →',
+    },
+  },
+  { id: 'warmup', dot: 1, label: '热身', kind: 'match', mode: 'warmup' },
+  {
+    id: 'gauntlet-intro',
+    dot: 2,
+    label: '分蛋糕',
+    kind: 'text',
+    data: {
+      lines: [
+        <>只要两人的付出和胃口完全一样，公平只是一道除法题。</>,
+        <>可现实里，坐在你对面的人从来不一样。</>,
+        <>继续往下分几轮，看看对面的人会怎么反应。</>,
+      ],
+      cta: '继续 →',
+    },
+  },
+  { id: 'gauntlet', dot: 2, label: '分蛋糕', kind: 'match', mode: 'gauntlet' },
+  { id: 'reveal', dot: 3, label: '揭晓身份', kind: 'reveal' },
+  { id: 'predict', dot: 4, label: '预测', kind: 'predict' },
+  { id: 'trilogy', dot: 4, label: '进化规则', kind: 'trilogy' },
+  { id: 'circle-equal', dot: 5, label: '人人平分', kind: 'circle', mode: 'equal' },
+  {
+    id: 'between-merit',
+    dot: 6,
+    label: '按功劳分',
+    kind: 'text',
+    data: {
+      peep: { kind: 'workhorse', mood: 'angry', facing: 'right' },
+      lines: [
+        <>人人平分的结果，竟然是烤饼狂魔罢工、大家一起挨饿。</>,
+        <>看来，必须让<b>干得多的人拿得多</b>！</>,
+        <>如果整个圆圈彻底改用「按功劳分」，又会怎样？</>,
+      ],
+      cta: '试试按功劳分 →',
+    },
+  },
+  { id: 'circle-merit', dot: 6, label: '按功劳分', kind: 'circle', mode: 'merit' },
+  {
+    id: 'between-aid',
+    dot: 7,
+    label: '定向补贴',
+    kind: 'text',
+    dark: true,
+    data: {
+      dark: true,
+      peep: { kind: 'sloth', mood: 'smug', disguised: true, facing: 'right' },
+      lines: [
+        <>纯均分让大家一起挨饿，纯竞争淘汰了所有小玻璃。</>,
+        <>听起来，只要折中一下就完美了——<b>既奖励干活，又定向补贴弱者</b>。</>,
+        <>……等等，那个绿帽子正在往脑门上贴什么？</>,
+      ],
+      cta: '看看会发生什么 →',
+    },
+  },
+  { id: 'circle-aid', dot: 7, label: '定向补贴', kind: 'circle', mode: 'aid' },
+  { id: 'circle-strict-aid', dot: 8, label: '严格审核', kind: 'circle', mode: 'strict_aid' },
+  { id: 'circle-sandbox', dot: 9, label: '真实社会', kind: 'circle', mode: 'sandbox' },
+  { id: 'ending', dot: 10, label: '结语', kind: 'ending', dark: true },
+];
+
+const NUMBERS_SLIDES: NumbersSlideDef[] = [
+  { id: 'numbers-splash', dot: 0, label: '封面', kind: 'numbers-splash' },
+  {
+    id: 'numbers-intro',
+    dot: 1,
+    label: '开场',
+    kind: 'text',
+    data: {
+      prose: true,
+      lines: [
+        <>上个世纪，一家造钉子的工厂，曾经闹出过一场著名笑话。</>,
+        <>
+          为了衡量产量，上级一开始只按<b>「钉子个数」</b>考核工厂——
+          <br />
+          结果工人们连夜赶出满仓库像绣花针一样细的小钉子，一敲就弯，却拿了满分奖章。
+          <br />
+          上级气坏了，赶紧改成按<b>「钉子总重量」</b>考核——
+          <br />
+          结果下个月，工厂造出了一根重达十吨、谁也搬不动的巨无霸大铁钉。
+        </>,
+        <>
+          听起来很荒唐，对吧？可只要一涉及「打分、达标率、看数据」，现实中的我们每天都在重演同样的故事。
+          <br />
+          我们总以为数字最客观，却常常忘了：<b>数字是谁画的线？被考核的人又会怎么对付这把尺子？</b>
+        </>,
+        <>
+          <b>为什么同一群人，换把尺子就能算出截然相反的「真相」？</b>
+          <br />
+          <b>为什么一旦把某个数字定成目标，它就会反过来把一群人改造成完全陌生的模样？</b>
+        </>,
+        <>光靠讲道理很难想明白——不如，来当一回蛋糕镇的首席统计官。</>,
+      ],
+      cta: '…来当一回统计官吧 →',
+    },
+  },
+  { id: 'magic-report', dot: 2, label: '口径魔术', kind: 'magic-report' },
+  {
+    id: 'desk-intro',
+    dot: 3,
+    label: '考核尺子',
+    kind: 'text',
+    data: {
+      lines: [
+        <>刚才那 20 个小人一动不动，仅仅换把尺子，你就写出了「大捷喜报」和「全镇危机」。</>,
+        <>可更魔幻的事还在后面——如果数字不再只是墙上的报表，而是变成了<b>考核 KPI</b>呢？</>,
+        <>当你把尺子亮出来那一刻，<b>尺子底下的人，可不会乖乖待在原地。</b></>,
+      ],
+      cta: '坐上考核打分台 →',
+    },
+  },
+  { id: 'metric-desk', dot: 3, label: '考核打分', kind: 'metric-desk' },
+  { id: 'numbers-reveal', dot: 4, label: '揭晓对策', kind: 'numbers-reveal' },
+  { id: 'numbers-predict', dot: 5, label: '指标排位', kind: 'numbers-predict' },
+  { id: 'numbers-trilogy', dot: 5, label: '演化规则', kind: 'numbers-trilogy' },
+  { id: 'numbers-circle-count', dot: 6, label: '唯数量论', kind: 'numbers-circle', mode: 'count' },
+  {
+    id: 'between-cutoff',
+    dot: 7,
+    label: '唯达标率',
+    kind: 'text',
+    dark: true,
+    data: {
+      dark: true,
+      peep: { kind: 'fragile', mood: 'sad', facing: 'right' },
+      lines: [
+        <>只数个数，把整座镇子逼成了切面包屑的刷分狂欢。</>,
+        <>那换个听起来很科学的指标吧：不比谁切得多，只考核全镇的<b>「及格达标率」</b>！</>,
+        <>……等等，怎么刚一画线，那些站边上的蓝帽子就被请出分母了？</>,
+      ],
+      cta: '看看达标率的代价 →',
+    },
+  },
+  { id: 'numbers-circle-cutoff', dot: 7, label: '唯达标率', kind: 'numbers-circle', mode: 'cutoff' },
+  {
+    id: 'between-overmeasure',
+    dot: 8,
+    label: '考核拉满',
+    kind: 'text',
+    data: {
+      peep: { kind: 'optimizer', mood: 'smug', facing: 'right' },
+      lines: [
+        <>单一指标容易钻空子，一刀切达标率又挤走了弱者。</>,
+        <>那就<b>把考核细则拉满</b>——十项指标、天天打分、实时填表，把漏洞全堵死！</>,
+        <>……只是，那个戴眼镜的紫皇冠怎么反倒笑得更开心了？</>,
+      ],
+      cta: '试试考核拉满 →',
+    },
+  },
+  { id: 'numbers-circle-overmeasure', dot: 8, label: '考核拉满', kind: 'numbers-circle', mode: 'overmeasure' },
+  { id: 'numbers-circle-sandbox', dot: 9, label: '指标实验室', kind: 'numbers-circle', mode: 'sandbox' },
+  { id: 'numbers-ending', dot: 10, label: '结语', kind: 'numbers-ending', dark: true },
+];
+
+const FAIRNESS_SANDBOX_IDX = FAIRNESS_SLIDES.findIndex((s) => s.id === 'circle-sandbox');
+const NUMBERS_SANDBOX_IDX = NUMBERS_SLIDES.findIndex((s) => s.id === 'numbers-circle-sandbox');
+
+const FAIRNESS_NAV_DOTS = [
+  { dot: 1, slideIdx: 1 },
+  { dot: 2, slideIdx: 4 },
+  { dot: 3, slideIdx: 5 },
+  { dot: 4, slideIdx: 6 },
+  { dot: 5, slideIdx: 8 },
+  { dot: 6, slideIdx: 10 },
+  { dot: 7, slideIdx: 12 },
+  { dot: 8, slideIdx: 13 },
+  { dot: 9, slideIdx: 14 },
+  { dot: 10, slideIdx: 15 },
+];
+
+const NUMBERS_NAV_DOTS = [
+  { dot: 1, slideIdx: 1 },
+  { dot: 2, slideIdx: 2 },
+  { dot: 3, slideIdx: 4 },
+  { dot: 4, slideIdx: 5 },
+  { dot: 5, slideIdx: 6 },
+  { dot: 6, slideIdx: 8 },
+  { dot: 7, slideIdx: 10 },
+  { dot: 8, slideIdx: 12 },
+  { dot: 9, slideIdx: 13 },
+  { dot: 10, slideIdx: 14 },
+];
+
+const STAGE_W = 960;
+const STAGE_H = 540;
+const FOOTER_H = 54;
+const FAVICONS: Record<'hub' | EpisodeId, string> = {
+  hub: paradoxFavicon,
+  fairness: fairnessFavicon,
+  numbers: numbersFavicon,
+};
+
+function computeScale() {
+  if (typeof window === 'undefined') return 1;
+  const availW = Math.max(320, window.innerWidth - 24);
+  const availH = Math.max(240, window.innerHeight - FOOTER_H - 16);
+  return Math.min(availW / STAGE_W, availH / STAGE_H, 1.12);
+}
+
+function attachLightDismissFallback(dialog: HTMLDialogElement | null) {
+  if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return () => {};
+  const outside = (e: PointerEvent) => {
+    const r = dialog.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  };
+  let pressedOutside = false;
+  const onDown = (e: PointerEvent) => {
+    pressedOutside = outside(e);
+  };
+  const onUp = (e: PointerEvent) => {
+    if (pressedOutside && outside(e)) dialog.close();
+    pressedOutside = false;
+  };
+  dialog.addEventListener('pointerdown', onDown);
+  dialog.addEventListener('pointerup', onUp);
+  return () => {
+    dialog.removeEventListener('pointerdown', onDown);
+    dialog.removeEventListener('pointerup', onUp);
+  };
+}
+
+export function App() {
+  const [activeView, setActiveView] = useState<'hub' | EpisodeId>(() => readEpisodeFromHash());
+  const [slideIdx, setSlideIdx] = useState(0);
+
+  // 第 1 篇状态（公平）
+  const [matchScore, setMatchScore] = useState(38);
+  const [prediction, setPrediction] = useState<MainSpecies | null>(null);
+
+  // 第 2 篇状态（数字）
+  const [numbersDeskScore, setNumbersDeskScore] = useState({ kpiScore: 42, qualityScore: 28 });
+  const [numbersPrediction, setNumbersPrediction] = useState<MainSpecies | null>(null);
+
+  const [isMuted, setIsMuted] = useState(false);
+  const [scale, setScale] = useState(computeScale);
+  const [runKey, setRunKey] = useState(0);
+  const resetDialog = useRef<HTMLDialogElement>(null);
+  const scratcherRef = useRef<ScratcherHandle>(null);
+
+  const activeSlides = activeView === 'numbers' ? NUMBERS_SLIDES : FAIRNESS_SLIDES;
+  const activeNavDots = activeView === 'numbers' ? NUMBERS_NAV_DOTS : FAIRNESS_NAV_DOTS;
+  const currentSlide = activeView === 'hub' ? null : activeSlides[slideIdx] ?? activeSlides[0];
+  const isDark = Boolean(currentSlide && 'dark' in currentSlide && currentSlide.dark);
+  const showSplashNetwork = activeView === 'hub' || slideIdx === 0 || slideIdx === 1;
+
+  useEffect(() => {
+    const onResize = () => setScale(computeScale());
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const target = readEpisodeFromHash();
+      setActiveView(target);
+      setSlideIdx(0);
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  useEffect(() => {
+    const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (favicon) favicon.href = FAVICONS[activeView];
+  }, [activeView]);
+
+  useEffect(() => {
+    if (activeView === 'hub') {
+      document.title = '政策悖论 · 可交互社会实验合集';
+      return;
+    }
+    const epTitle = activeView === 'numbers' ? '数字的进化' : '公平的进化';
+    if (!currentSlide || slideIdx === 0) {
+      document.title = `${epTitle} | 政策悖论合集`;
+    } else {
+      document.title = `${currentSlide.label} | ${epTitle}`;
+    }
+  }, [activeView, slideIdx, currentSlide]);
+
+  useEffect(() => attachLightDismissFallback(resetDialog.current), []);
+
+  function commitTransition(fn: () => void, scratch = true) {
+    if (scratch && scratcherRef.current) {
+      scratcherRef.current.trigger(fn);
+    } else {
+      fn();
+      playSound('page');
+    }
+  }
+
+  function openEpisode(ep: EpisodeId, opts?: { scratch?: boolean }) {
+    startMusic();
+    commitTransition(() => {
+      setActiveView(ep);
+      setSlideIdx(0);
+      setRunKey((k) => k + 1);
+      writeEpisodeToHash(ep);
+    }, opts?.scratch ?? false);
+  }
+
+  function openHub() {
+    commitTransition(() => {
+      setActiveView('hub');
+      setSlideIdx(0);
+      writeEpisodeToHash('hub');
+    }, true);
+  }
+
+  function goTo(idx: number, opts?: { scratch?: boolean; reset?: boolean }) {
+    if (activeView === 'hub' || idx < 0 || idx >= activeSlides.length) return;
+    commitTransition(() => {
+      setSlideIdx(idx);
+      if (opts?.reset) setRunKey((k) => k + 1);
+    }, opts?.scratch ?? true);
+  }
+
+  function nextSlide() {
+    goTo(slideIdx + 1, { scratch: true });
+  }
+
+  function handleStartEpisode() {
+    startMusic();
+    // 封面 -> 开场故事无缝保留同一张动态漂浮小人连线网
+    goTo(1, { scratch: false });
+  }
+
+  function toggleMute() {
+    const next = !isMuted;
+    setIsMuted(next);
+    setMuted(next);
+    if (!next) {
+      startMusic();
+      playSound('click');
+    }
+  }
+
+  function handleRestart() {
+    resetDialog.current?.close();
+    commitTransition(() => {
+      setSlideIdx(0);
+      if (activeView === 'fairness') {
+        setMatchScore(38);
+        setPrediction(null);
+      } else if (activeView === 'numbers') {
+        setNumbersDeskScore({ kpiScore: 42, qualityScore: 28 });
+        setNumbersPrediction(null);
+      }
+      setRunKey((k) => k + 1);
+    }, true);
+  }
 
   return (
-    <div className="min-h-screen flex flex-col justify-between p-4 md:p-8">
-      {/* 顶部状态栏 */}
-      <header className="max-w-4xl w-full mx-auto flex items-center justify-between py-4 border-b-2 border-doodle-black/10">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-amber-400 border-2 border-doodle-black rounded-xl shadow-doodle-sm flex items-center justify-center text-xl font-black">
-            🍰
-          </div>
-          <div>
-            <h1 className="text-xl md:text-2xl font-black tracking-tight text-doodle-black">
-              完美切分 <span className="text-xs md:text-sm font-bold text-gray-500">The Perfect Slice</span>
-            </h1>
-            <p className="text-xs text-gray-500">关于“公平”的交互式探索指南</p>
-          </div>
-        </div>
+    <div className={isDark ? 'viewport viewport--dark' : 'viewport'}>
+      <main className="stage-host" id="play">
+        {showSplashNetwork && <SplashNetworkCanvas />}
+        <div
+          className="stage-frame"
+          style={{
+            width: STAGE_W,
+            height: STAGE_H,
+            transform: `scale(${scale})`,
+          }}
+        >
+          {activeView === 'hub' && <HubScene onSelectEpisode={(id) => openEpisode(id)} />}
 
-        {/* 关卡与重置 */}
-        <div className="flex items-center gap-3">
-          <span className="text-xs font-bold px-3 py-1 bg-white border border-doodle-black rounded-full shadow-doodle-sm">
-            {currentScene === 'intro' && '序幕：几何均分'}
-            {currentScene === 'size' && '关卡 1：体型之争'}
-            {currentScene === 'merit' && '关卡 2：汗水与功绩 (施工中)'}
-          </span>
-          <button
-            onClick={() => setCurrentScene('intro')}
-            title="重新开始"
-            className="p-2 bg-white hover:bg-gray-100 border border-doodle-black rounded-full shadow-doodle-sm active:translate-y-0.5 transition-all"
-          >
-            <RotateCcw className="w-4 h-4 text-doodle-black" />
-          </button>
-        </div>
-      </header>
+          {/* ================= 第 1 篇：公平的进化 ================= */}
+          {activeView === 'fairness' && currentSlide && (
+            <>
+              {currentSlide.kind === 'splash' && (
+                <SplashScene key={`splash-${runKey}`} onStart={handleStartEpisode} />
+              )}
 
-      {/* 主体交互区域 */}
-      <main className="flex-1 flex items-center justify-center my-6">
-        {currentScene === 'intro' && (
-          <Scene0_Intro onComplete={() => setCurrentScene('size')} />
-        )}
-        {currentScene === 'size' && (
-          <Scene1_Size
-            onComplete={() => setCurrentScene('merit')}
-            onBack={() => setCurrentScene('intro')}
-          />
-        )}
-        {currentScene === 'merit' && (
-          <div className="p-8 bg-white border-3 border-doodle-black rounded-3xl shadow-doodle text-center max-w-md mx-auto">
-            <Sparkles className="w-12 h-12 text-amber-500 mx-auto mb-4 animate-bounce" />
-            <h3 className="text-xl font-black text-doodle-black mb-2">第二关：汗水与功绩</h3>
-            <p className="text-sm text-gray-600 mb-6">
-              第一阶段原型已成功跑通！接下来将引入“烤蛋糕的劳动者”与“先天残疾的小怪”，探索按劳分配与弱势保护的悖论。
-            </p>
-            <button
-              onClick={() => setCurrentScene('size')}
-              className="px-5 py-2 text-xs font-bold text-gray-700 bg-gray-100 border border-doodle-black rounded-full hover:bg-gray-200"
-            >
-              ⬅️ 返回第一关重玩
-            </button>
-          </div>
-        )}
+              {currentSlide.kind === 'text' && (
+                <TextSlide key={`${currentSlide.id}-${runKey}`} data={currentSlide.data} onNext={nextSlide} />
+              )}
+
+              {currentSlide.kind === 'match' && (
+                <TableMatchScene
+                  key={`${currentSlide.id}-${runKey}`}
+                  mode={currentSlide.mode}
+                  onFinish={(score) => {
+                    if (currentSlide.mode === 'gauntlet') setMatchScore(score);
+                    nextSlide();
+                  }}
+                />
+              )}
+
+              {currentSlide.kind === 'reveal' && (
+                <RevealScene key={`reveal-${runKey}`} score={matchScore} onContinue={nextSlide} />
+              )}
+
+              {currentSlide.kind === 'predict' && (
+                <PredictScene
+                  key={`predict-${runKey}`}
+                  onPredict={(pick) => {
+                    setPrediction(pick);
+                    nextSlide();
+                  }}
+                />
+              )}
+
+              {currentSlide.kind === 'trilogy' && (
+                <TrilogyScene key={`trilogy-${runKey}`} variant="fairness" onContinue={nextSlide} />
+              )}
+
+              {currentSlide.kind === 'circle' && (
+                <CircleEvolutionScene
+                  key={`${currentSlide.id}-${runKey}`}
+                  mode={currentSlide.mode}
+                  prediction={prediction}
+                  onContinue={nextSlide}
+                />
+              )}
+
+              {currentSlide.kind === 'ending' && (
+                <EndingScene
+                  key={`ending-${runKey}`}
+                  onBackToSandbox={() => goTo(FAIRNESS_SANDBOX_IDX, { scratch: true })}
+                  onRestart={handleRestart}
+                  onNextEpisode={() => openEpisode('numbers', { scratch: true })}
+                  onBackToHub={openHub}
+                />
+              )}
+            </>
+          )}
+
+          {/* ================= 第 2 篇：数字的进化 ================= */}
+          {activeView === 'numbers' && currentSlide && (
+            <>
+              {currentSlide.kind === 'numbers-splash' && (
+                <NumbersSplashScene key={`num-splash-${runKey}`} onStart={handleStartEpisode} />
+              )}
+
+              {currentSlide.kind === 'text' && (
+                <TextSlide key={`${currentSlide.id}-${runKey}`} data={currentSlide.data} onNext={nextSlide} />
+              )}
+
+              {currentSlide.kind === 'magic-report' && (
+                <MagicReportScene key={`magic-${runKey}`} onFinish={nextSlide} />
+              )}
+
+              {currentSlide.kind === 'metric-desk' && (
+                <MetricDeskScene
+                  key={`desk-${runKey}`}
+                  onFinish={(res) => {
+                    setNumbersDeskScore(res);
+                    nextSlide();
+                  }}
+                />
+              )}
+
+              {currentSlide.kind === 'numbers-reveal' && (
+                <NumbersRevealScene
+                  key={`num-reveal-${runKey}`}
+                  kpiScore={numbersDeskScore.kpiScore}
+                  qualityScore={numbersDeskScore.qualityScore}
+                  onContinue={nextSlide}
+                />
+              )}
+
+              {currentSlide.kind === 'numbers-predict' && (
+                <NumbersPredictScene
+                  key={`num-predict-${runKey}`}
+                  onPredict={(pick) => {
+                    setNumbersPrediction(pick);
+                    nextSlide();
+                  }}
+                />
+              )}
+
+              {currentSlide.kind === 'numbers-trilogy' && (
+                <TrilogyScene key={`num-trilogy-${runKey}`} variant="numbers" onContinue={nextSlide} />
+              )}
+
+              {currentSlide.kind === 'numbers-circle' && (
+                <NumbersCircleScene
+                  key={`${currentSlide.id}-${runKey}`}
+                  mode={currentSlide.mode}
+                  prediction={numbersPrediction}
+                  onContinue={nextSlide}
+                />
+              )}
+
+              {currentSlide.kind === 'numbers-ending' && (
+                <NumbersEndingScene
+                  key={`num-ending-${runKey}`}
+                  onBackToSandbox={() => goTo(NUMBERS_SANDBOX_IDX, { scratch: true })}
+                  onRestart={handleRestart}
+                  onOpenFairness={() => openEpisode('fairness', { scratch: true })}
+                  onBackToHub={openHub}
+                />
+              )}
+            </>
+          )}
+        </div>
+        <ScratcherOverlay ref={scratcherRef} />
       </main>
 
-      {/* 底部致敬与理论溯源 */}
-      <footer className="max-w-4xl w-full mx-auto text-center py-4 text-xs text-gray-500 border-t border-gray-200">
-        <p>
-          灵感致敬：<a href="https://github.com/ncase/trust" target="_blank" rel="noreferrer" className="underline font-bold text-doodle-black">Nicky Case《信任的进化》</a> 
-          &nbsp;·&nbsp; 理论原著：Deborah Stone《政策悖论》
-        </p>
+      <footer className="trust-footer" aria-label="控制栏">
+        <div className="trust-footer-inner">
+          <button
+            type="button"
+            className="footer-sound"
+            aria-label={isMuted ? '开启声音' : '静音'}
+            aria-pressed={isMuted}
+            onClick={toggleMute}
+          >
+            {isMuted ? <VolumeX size={20} aria-hidden="true" /> : <Volume2 size={20} aria-hidden="true" />}
+            <span>{isMuted ? '关' : '开'}</span>
+          </button>
+
+          {activeView === 'hub' ? (
+            <span className="footer-series-tag">Deborah Stone《政策悖论》交互实验系列</span>
+          ) : slideIdx > 0 && currentSlide ? (
+            <nav className="footer-dots" aria-label="章节导航">
+              <ol>
+                {activeNavDots.map(({ dot, slideIdx: target }) => {
+                  const active = currentSlide.dot === dot;
+                  return (
+                    <li key={dot}>
+                      <button
+                        type="button"
+                        className={active ? 'footer-dot footer-dot--active' : 'footer-dot'}
+                        aria-label={`第 ${dot} 节`}
+                        aria-current={active ? 'step' : undefined}
+                        onClick={() => {
+                          startMusic();
+                          goTo(target, { scratch: true, reset: target === slideIdx });
+                        }}
+                      />
+                    </li>
+                  );
+                })}
+              </ol>
+            </nav>
+          ) : (
+            <button type="button" className="footer-back-hub" onClick={openHub}>
+              ← 返回政策悖论合集
+            </button>
+          )}
+
+          <div className="footer-right">
+            {activeView !== 'hub' && (
+              <button
+                type="button"
+                className="footer-icon-btn"
+                title="返回合集大厅"
+                aria-label="返回合集大厅"
+                onClick={openHub}
+              >
+                <LayoutGrid size={18} aria-hidden="true" />
+              </button>
+            )}
+            {activeView !== 'hub' && slideIdx > 0 && (
+              <>
+                <button
+                  type="button"
+                  className="footer-icon-btn"
+                  title="返回本篇封面"
+                  aria-label="返回本篇封面"
+                  onClick={() => goTo(0, { scratch: true })}
+                >
+                  <Home size={18} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="footer-icon-btn"
+                  title="重新开始本篇"
+                  aria-label="重新开始本篇"
+                  onClick={() => {
+                    playSound('click');
+                    resetDialog.current?.showModal();
+                  }}
+                >
+                  <RotateCcw size={17} aria-hidden="true" />
+                </button>
+              </>
+            )}
+          </div>
+        </div>
       </footer>
+
+      <dialog
+        ref={resetDialog}
+        className="reset-dialog"
+        {...({ closedby: 'any' } as Record<string, string>)}
+        aria-labelledby="reset-dialog-title"
+      >
+        <form method="dialog">
+          <div className="dialog-top">
+            <h2 id="reset-dialog-title">重新开始本篇</h2>
+            <button className="dialog-x" aria-label="关闭">
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
+          <p>当前篇章的进度和得分将重置。</p>
+          <div className="dialog-btns">
+            <button type="submit" className="dialog-plain-btn" autoFocus>
+              取消
+            </button>
+            <button type="button" className="dialog-confirm-btn" onClick={handleRestart}>
+              重新开始
+            </button>
+          </div>
+        </form>
+      </dialog>
     </div>
   );
-};
+}

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect width="32" height="32" rx="8" fill="#222222"/>
+  <defs>
+    <path id="face" d="M27.5 22.42 26 25.02H6l1.5-2.6h13.99L16 12.9l1.5-2.6 7 12.12Z"/>
+  </defs>
+  <g transform="translate(0 1)" stroke="#222222" stroke-width=".55" stroke-linejoin="round">
+    <use href="#face" fill="#FFE863"/>
+    <use href="#face" transform="rotate(120 16 17.51)" fill="#D6A13F"/>
+    <use href="#face" transform="rotate(240 16 17.51)" fill="#FFF3A8"/>
+  </g>
+</svg>
