@@ -11,6 +11,7 @@ export function drawSplashPeep(
   rotation: number,
   flipX: number,
   scale = 0.78,
+  happy = false,
 ) {
   ctx.save();
   ctx.translate(x, y);
@@ -49,14 +50,32 @@ export function drawSplashPeep(
   ctx.fill();
   ctx.stroke();
 
-  // 3/4 侧颜透视豆豆眼（近眼饱满、远眼靠脸颊边缘略收窄，立体感十足！）
-  ctx.fillStyle = '#737373';
-  ctx.beginPath();
-  ctx.ellipse(47, 53, 3.1, 3.7, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.ellipse(67.5, 52.5, 2.3, 3.5, 0, 0, Math.PI * 2);
-  ctx.fill();
+  if (happy) {
+    ctx.fillStyle = 'rgba(255, 160, 178, 0.52)';
+    ctx.beginPath();
+    ctx.ellipse(40, 61, 6.2, 3.6, 0, 0, Math.PI * 2);
+    ctx.ellipse(67, 60, 5.4, 3.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#6E6E6E';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(42, 55);
+    ctx.lineTo(47, 45);
+    ctx.lineTo(52, 55);
+    ctx.moveTo(61, 54);
+    ctx.lineTo(66, 45);
+    ctx.lineTo(70, 54);
+    ctx.stroke();
+  } else {
+    // 3/4 侧颜透视豆豆眼（近眼饱满、远眼靠脸颊边缘略收窄，立体感十足！）
+    ctx.fillStyle = '#737373';
+    ctx.beginPath();
+    ctx.ellipse(47, 53, 3.1, 3.7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(67.5, 52.5, 2.3, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   ctx.restore();
 }

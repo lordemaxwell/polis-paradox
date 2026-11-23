@@ -17,9 +17,10 @@ interface FloatPeep {
 }
 
 const TAU = Math.PI * 2;
-// 原版 assets/splash/splash_peep.json 第 0 帧精确裁切区域
+// 原版 assets/splash/splash_peep.json 第 0 帧（常规豆豆眼）与第 1 帧（终章微笑腮红眼 ^ ^）精确裁切区域
 const FRAME_X = 10;
 const FRAME_Y = 10;
+const HAPPY_FRAME_Y = 422;
 const FRAME_W = 302;
 const FRAME_H = 402;
 // 画面里小人实际视觉中心在 302×402 帧内的偏移（确保连线精准从角色中心出发）
@@ -36,9 +37,12 @@ function ringMetrics(width: number, height: number) {
 /**
  * 100% 移植《信任的进化》原版 js/sims/Splash.js + CC0 原版手绘小人精灵 splash_peep.png：
  * 同心椭圆漂浮小人 + 邻近灰线网 + 鼠标靠近时 200px 弹性排斥波纹！
+ * 传 happy=true 时自动切换为 splash_peep.png 第 1 帧（原版终章微笑腮红小人 ^ ^）！
  */
-export function SplashNetworkCanvas() {
+export function SplashNetworkCanvas({ happy = false }: { happy?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const happyRef = useRef(happy);
+  happyRef.current = happy;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -87,9 +91,10 @@ export function SplashNetworkCanvas() {
       peeps = [];
       edges = [];
 
+      const wideOval = happyRef.current;
       const createRing = (xRadius: number, count: number) => {
         const rx = xRadius * k;
-        const ry = rx * 0.78;
+        const ry = rx * (wideOval ? 0.82 : 0.78);
         const increment = TAU / count + 0.0001;
         for (let a0 = 0; a0 < TAU; a0 += increment) {
           const a = a0 - TAU / 4;
@@ -103,7 +108,7 @@ export function SplashNetworkCanvas() {
             y,
             initRotation,
             rotation: initRotation,
-            radius: 5 + Math.random() * 20,
+            radius: 5 + Math.random() * 18,
             swing: 0.05 + Math.random() * 0.45,
             angle: Math.random() * TAU,
             speed: (0.05 + Math.random() * 0.95) / 60,
@@ -112,11 +117,20 @@ export function SplashNetworkCanvas() {
         }
       };
 
-      createRing(335, 18);
-      createRing(450, 24);
-      createRing(565, 30);
-      createRing(680, 36);
-      createRing(795, 42);
+      if (wideOval) {
+        // 终章第 2/3 页：中央留出充裕纯白椭圆空区，文字与真实照片完全无需任何白底遮挡框！
+        createRing(405, 20);
+        createRing(520, 26);
+        createRing(635, 32);
+        createRing(750, 38);
+        createRing(865, 44);
+      } else {
+        createRing(335, 18);
+        createRing(450, 24);
+        createRing(565, 30);
+        createRing(680, 36);
+        createRing(795, 42);
+      }
 
       const linkRadius = 225 * k;
       const r2 = linkRadius * linkRadius;
@@ -182,7 +196,9 @@ export function SplashNetworkCanvas() {
       }
       ctx.stroke();
 
-      // 顶层直接绘制《信任的进化》CC0 原版手绘小人精灵！
+      // 顶层直接绘制《信任的进化》CC0 原版手绘小人精灵（常规帧 / 微笑腮红帧）！
+      const isHappy = happyRef.current;
+      const srcY = isHappy ? HAPPY_FRAME_Y : FRAME_Y;
       for (let i = 0; i < peeps.length; i += 1) {
         const p = peeps[i];
         if (spriteReady) {
@@ -193,7 +209,7 @@ export function SplashNetworkCanvas() {
           ctx.drawImage(
             sprite,
             FRAME_X,
-            FRAME_Y,
+            srcY,
             FRAME_W,
             FRAME_H,
             -PIVOT_X * spriteScale,
@@ -203,7 +219,7 @@ export function SplashNetworkCanvas() {
           );
           ctx.restore();
         } else {
-          drawSplashPeep(ctx, p.x, p.y, p.rotation, p.flipX, 0.78);
+          drawSplashPeep(ctx, p.x, p.y, p.rotation, p.flipX, 0.78, isHappy);
         }
       }
     }
@@ -245,7 +261,7 @@ export function SplashNetworkCanvas() {
       window.removeEventListener('resize', onResize);
       mq.removeEventListener('change', onMq);
     };
-  }, []);
+  }, [happy]);
 
   return <canvas ref={canvasRef} className="splash-network-canvas" aria-hidden="true" />;
 }

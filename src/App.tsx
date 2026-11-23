@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Home, LayoutGrid, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
+import type { ConclusionStage } from './components/ConclusionSequence';
 import { ScratcherOverlay, type ScratcherHandle } from './components/ScratcherOverlay';
 import { SplashNetworkCanvas } from './components/SplashNetworkCanvas';
 import { readEpisodeFromHash, writeEpisodeToHash, type EpisodeId } from './core/episodes';
@@ -423,6 +424,7 @@ export function App() {
   const [isMuted, setIsMuted] = useState(false);
   const [scale, setScale] = useState(computeScale);
   const [runKey, setRunKey] = useState(0);
+  const [endingStage, setEndingStage] = useState<ConclusionStage>('lessons');
   const resetDialog = useRef<HTMLDialogElement>(null);
   const scratcherRef = useRef<ScratcherHandle>(null);
 
@@ -439,8 +441,23 @@ export function App() {
         ? NUMBERS_NAV_DOTS
         : FAIRNESS_NAV_DOTS;
   const currentSlide = activeView === 'hub' ? null : activeSlides[slideIdx] ?? activeSlides[0];
-  const isDark = Boolean(currentSlide && 'dark' in currentSlide && currentSlide.dark);
-  const showSplashNetwork = activeView === 'hub' || slideIdx === 0 || slideIdx === 1;
+  const isEndingSlide = Boolean(
+    currentSlide &&
+      (currentSlide.kind === 'ending' ||
+        currentSlide.kind === 'numbers-ending' ||
+        currentSlide.kind === 'school-ending'),
+  );
+  const happyEndingCanvas =
+    isEndingSlide && (endingStage === 'pearl' || endingStage === 'finale');
+  const isDark = isEndingSlide
+    ? endingStage === 'credits'
+    : Boolean(currentSlide && 'dark' in currentSlide && currentSlide.dark);
+  const showSplashNetwork =
+    activeView === 'hub' || slideIdx === 0 || slideIdx === 1 || happyEndingCanvas;
+
+  useEffect(() => {
+    setEndingStage('lessons');
+  }, [activeView, slideIdx, runKey]);
 
   useEffect(() => {
     const onResize = () => setScale(computeScale());
@@ -550,7 +567,7 @@ export function App() {
   return (
     <div className={isDark ? 'viewport viewport--dark' : 'viewport'}>
       <main className="stage-host" id="play">
-        {showSplashNetwork && <SplashNetworkCanvas />}
+        {showSplashNetwork && <SplashNetworkCanvas happy={happyEndingCanvas} />}
         <div
           className="stage-frame"
           style={{
@@ -617,6 +634,7 @@ export function App() {
                   onRestart={handleRestart}
                   onNextEpisode={() => openEpisode('school', { scratch: true })}
                   onBackToHub={openHub}
+                  onStageChange={setEndingStage}
                 />
               )}
             </>
@@ -686,6 +704,7 @@ export function App() {
                   onRestart={handleRestart}
                   onOpenFairness={() => openEpisode('fairness', { scratch: true })}
                   onBackToHub={openHub}
+                  onStageChange={setEndingStage}
                 />
               )}
             </>
@@ -741,6 +760,7 @@ export function App() {
                   onRestart={handleRestart}
                   onCompareCakeNumbers={() => openEpisode('numbers', { scratch: true })}
                   onBackToHub={openHub}
+                  onStageChange={setEndingStage}
                 />
               )}
             </>

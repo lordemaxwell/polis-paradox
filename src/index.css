@@ -4389,6 +4389,239 @@
     margin-top: 2px;
   }
 
+  /* ================= 11. 复刻《信任的进化》原版三页结论结构 ================= */
+
+  /* 第 1 页：纯白纸面 + 左侧 3 个手绘图标 + 右侧 3 条彩色大标题 */
+  .conclusion-lessons-slide {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 34px 86px 28px;
+    gap: 14px;
+  }
+  .conclusion-lead {
+    font-size: 17px;
+    font-weight: 500;
+    color: #333333;
+  }
+  .conclusion-lesson-list {
+    display: grid;
+    gap: 20px;
+    margin: 4px 0;
+  }
+  .conclusion-lesson-row {
+    display: grid;
+    grid-template-columns: 118px 1fr;
+    align-items: center;
+    gap: 18px;
+  }
+  .conclusion-lesson-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 68px;
+  }
+  .lesson-peep-pair,
+  .lesson-line-pair {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .lesson-red-divider {
+    width: 3px;
+    height: 54px;
+    border-radius: 2px;
+    background: repeating-linear-gradient(
+      to bottom,
+      #e04658 0,
+      #e04658 6px,
+      transparent 6px,
+      transparent 10px
+    );
+  }
+  .lesson-tilt-peep {
+    transform: rotate(-18deg);
+  }
+  .conclusion-lesson-copy {
+    display: grid;
+    gap: 5px;
+  }
+  .conclusion-lesson-copy h2 {
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  .conclusion-lesson-copy p {
+    font-size: 15.5px;
+    line-height: 1.56;
+    color: #333333;
+  }
+  .conclusion-lesson-copy b {
+    font-weight: 800;
+    color: #111111;
+  }
+  .conclusion-lessons-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding-top: 6px;
+  }
+  .conclusion-caveat {
+    flex: 1;
+    font-size: 15.5px;
+    line-height: 1.62;
+    color: #333333;
+    text-align: right;
+  }
+
+  /* 第 2 页：微笑腮红小人环绕 + 全透明无方框，文字干净落在椭圆空区中央 */
+  .conclusion-pearl-slide {
+    display: grid;
+    place-items: center;
+    padding: 0 40px;
+  }
+  .conclusion-pearl-inner {
+    max-width: 552px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 14px;
+    background: transparent;
+  }
+  .pearl-lead {
+    font-size: 16px;
+    line-height: 1.58;
+    color: #333333;
+  }
+  .pearl-headline {
+    font-size: 17px;
+    line-height: 1.55;
+    color: #111111;
+  }
+  .pearl-headline b {
+    font-weight: 900;
+  }
+  .pearl-para {
+    font-size: 15.5px;
+    line-height: 1.66;
+    color: #2f2f2f;
+  }
+  .pearl-para b {
+    font-weight: 800;
+    color: #111111;
+  }
+  .pearl-cta-wrap {
+    margin-top: 6px;
+  }
+
+  /* 第 3 页：微笑腮红小人环绕 + 全透明无方框 + 真实照片展位 + 心形按钮 */
+  .conclusion-finale-slide {
+    display: grid;
+    place-items: center;
+    padding: 0 40px;
+  }
+  .conclusion-finale-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 16px;
+    background: transparent;
+  }
+  .finale-line {
+    font-size: 21px;
+    font-weight: 500;
+    color: #2b2b2b;
+    letter-spacing: 0.03em;
+  }
+  .finale-plate-figure {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .finale-photo {
+    display: block;
+    width: 448px;
+    height: 224px;
+    object-fit: cover;
+    border-radius: 2px;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.14);
+  }
+  .finale-photo-slot {
+    width: 448px;
+    height: 224px;
+    padding: 20px 26px;
+    border: 2px dashed #c8c0b2;
+    border-radius: 4px;
+    background: #f6f2ea;
+    color: #6f6659;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-align: center;
+  }
+  .finale-photo-slot strong {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #4a4238;
+  }
+  .finale-photo-slot span {
+    font-size: 12px;
+    color: #8b8173;
+  }
+  .finale-caption {
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: #888888;
+  }
+  .finale-heart-wrap {
+    margin-top: 4px;
+  }
+  .finale-heart-btn {
+    min-width: 112px;
+    font-size: 22px;
+    color: #1f1f1f;
+  }
+
+  /* 第 4 页：点击 ♥ 后的深黑谢幕页 */
+  .conclusion-credits-slide {
+    gap: 22px;
+  }
+  .credits-peeps {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+  }
+  .credits-headline {
+    max-width: 680px;
+    font-size: 19px;
+    line-height: 1.72;
+    text-align: center;
+    color: #ececec;
+  }
+  .credits-headline b {
+    color: var(--gold);
+    font-weight: 800;
+  }
+  .credits-back-link {
+    border: 0;
+    padding: 4px 10px;
+    background: transparent;
+    color: #aaaaaa;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .credits-back-link:hover {
+    color: #ffffff;
+    text-decoration: underline;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .text-slide-copy p,
     .text-slide-cta,
