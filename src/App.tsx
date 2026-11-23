@@ -1,8 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { Home, LayoutGrid, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
-import fairnessFavicon from './assets/favicons/fairness.svg';
-import numbersFavicon from './assets/favicons/numbers.svg';
-import paradoxFavicon from './assets/favicons/paradox.svg';
 import { ScratcherOverlay, type ScratcherHandle } from './components/ScratcherOverlay';
 import { SplashNetworkCanvas } from './components/SplashNetworkCanvas';
 import { readEpisodeFromHash, writeEpisodeToHash, type EpisodeId } from './core/episodes';
@@ -20,6 +17,16 @@ import { NumbersRevealScene } from './scenes/NumbersRevealScene';
 import { NumbersSplashScene } from './scenes/NumbersSplashScene';
 import { PredictScene } from './scenes/PredictScene';
 import { RevealScene } from './scenes/RevealScene';
+import { SchoolAllianceScene } from './scenes/SchoolAllianceScene';
+import { SchoolBillboardScene } from './scenes/SchoolBillboardScene';
+import { SchoolCampaignScene } from './scenes/SchoolCampaignScene';
+import { SchoolCommunityScene } from './scenes/SchoolCommunityScene';
+import { SchoolCountingScene } from './scenes/SchoolCountingScene';
+import { SchoolEndingScene } from './scenes/SchoolEndingScene';
+import { SchoolSplashScene } from './scenes/SchoolSplashScene';
+import { SchoolTimetableScene } from './scenes/SchoolTimetableScene';
+import { SchoolWarmupScene } from './scenes/SchoolWarmupScene';
+import { SchoolXrayScene } from './scenes/SchoolXrayScene';
 import { SplashScene } from './scenes/SplashScene';
 import { TableMatchScene } from './scenes/TableMatchScene';
 import { TextSlide, type TextSlideData } from './scenes/TextSlide';
@@ -45,6 +52,19 @@ type NumbersSlideDef =
   | { id: string; dot: number; label: string; kind: 'numbers-trilogy' }
   | { id: string; dot: number; label: string; kind: 'numbers-circle'; mode: NumbersCircleMode }
   | { id: string; dot: number; label: string; kind: 'numbers-ending'; dark: true };
+
+type SchoolSlideDef =
+  | { id: string; dot: number; label: string; kind: 'school-splash'; dark?: boolean }
+  | { id: string; dot: number; label: string; kind: 'text'; dark?: boolean; data: TextSlideData }
+  | { id: string; dot: number; label: string; kind: 'school-warmup' }
+  | { id: string; dot: number; label: string; kind: 'school-counting' }
+  | { id: string; dot: number; label: string; kind: 'school-xray' }
+  | { id: string; dot: number; label: string; kind: 'school-billboard' }
+  | { id: string; dot: number; label: string; kind: 'school-community'; dark: true }
+  | { id: string; dot: number; label: string; kind: 'school-timetable' }
+  | { id: string; dot: number; label: string; kind: 'school-alliance' }
+  | { id: string; dot: number; label: string; kind: 'school-campaign' }
+  | { id: string; dot: number; label: string; kind: 'school-ending'; dark: true };
 
 const FAIRNESS_SLIDES: FairnessSlideDef[] = [
   { id: 'splash', dot: 0, label: '封面', kind: 'splash' },
@@ -235,8 +255,87 @@ const NUMBERS_SLIDES: NumbersSlideDef[] = [
   { id: 'numbers-ending', dot: 10, label: '结语', kind: 'numbers-ending', dark: true },
 ];
 
+const SCHOOL_SLIDES: SchoolSlideDef[] = [
+  { id: 'school-splash', dot: 0, label: '封面', kind: 'school-splash' },
+  {
+    id: 'school-intro',
+    dot: 1,
+    label: '开场',
+    kind: 'text',
+    data: {
+      prose: true,
+      lines: [
+        <>上个世纪，一家造钉子的工厂，曾经闹出过一场著名笑话。</>,
+        <>
+          为了衡量产量，上级一开始只按<b>「钉子个数」</b>考核工厂——
+          <br />
+          结果工人们赶出满仓库像绣花针一样一敲就弯的小钉子，却拿了满分奖章。
+          <br />
+          上级气坏了，赶紧改成按<b>「钉子总重量」</b>考核——
+          <br />
+          结果下个月，工厂造出了一根重达十吨、谁也搬不动的巨无霸大铁钉。
+        </>,
+        <>
+          听起来很荒唐，对吧？可只要一涉及「打分、达标率、看数据」，
+          <br />
+          现实中的我们每天都在重演同样的故事：
+        </>,
+        <>
+          <b>为什么同一群人，换把尺子就能算出截然相反的「真相」？</b>
+          <br />
+          <b>为什么数字一旦贴上墙、定成目标，就会把人改造成陌生的模样？</b>
+        </>,
+        <>光靠讲道理很难想明白——不如走进小镇学堂，亲自当一回数据评估官。</>,
+      ],
+      cta: '…走进小镇学堂 →',
+    },
+  },
+  { id: 'school-warmup', dot: 1, label: '热身', kind: 'school-warmup' },
+  { id: 'school-counting', dot: 2, label: '划界与红榜', kind: 'school-counting' },
+  { id: 'school-xray', dot: 3, label: '掀开同一个1', kind: 'school-xray' },
+  { id: 'school-billboard', dot: 4, label: '公告牌与锤子', kind: 'school-billboard' },
+  { id: 'school-community', dot: 5, label: '暗处的光', kind: 'school-community', dark: true },
+  {
+    id: 'school-between-timetable',
+    dot: 6,
+    label: '经费挂钩',
+    kind: 'text',
+    data: {
+      peep: { kind: 'workhorse', mood: 'happy', facing: 'right' },
+      lines: [
+        <>原来数字并不全是坏的——它能把沉默的孩子照亮，聚成被看见的力量。</>,
+        <>镇长拍手叫好：“既然数据这么管用，那从下学期起，<b>学堂经费和奖金直接按主科达标率发！</b>”</>,
+        <>听起来奖优罚劣、合情合理……<b>等等，教室墙上的课程表怎么开始响起撕胶带的声音？</b></>,
+      ],
+      cta: '推开教室门看看 →',
+    },
+  },
+  { id: 'school-timetable', dot: 6, label: '消失的体育课', kind: 'school-timetable' },
+  {
+    id: 'school-between-alliance',
+    dot: 7,
+    label: '师生评教',
+    kind: 'text',
+    dark: true,
+    data: {
+      dark: true,
+      peep: { kind: 'optimizer', mood: 'smug', facing: 'right' },
+      lines: [
+        <>刚才都是上级拿数字考核学堂。那反过来，<b>让被考核的学生来给老师打评教分</b>呢？</>,
+        <>政治学者 Deborah Stone 打过一个绝妙的比方——这有时就像<b>「学生按份付钱请老师批卷子」</b>。</>,
+        <>把评教满意度直接挂钩老师奖金，讲台上会发生什么？</>,
+      ],
+      cta: '看看讲台上的交易 →',
+    },
+  },
+  { id: 'school-alliance', dot: 7, label: '师生评教', kind: 'school-alliance' },
+  { id: 'school-campaign', dot: 8, label: '活体学堂', kind: 'school-campaign' },
+  { id: 'school-ending', dot: 9, label: '结语', kind: 'school-ending', dark: true },
+];
+
 const FAIRNESS_SANDBOX_IDX = FAIRNESS_SLIDES.findIndex((s) => s.id === 'circle-sandbox');
 const NUMBERS_SANDBOX_IDX = NUMBERS_SLIDES.findIndex((s) => s.id === 'numbers-circle-sandbox');
+const SCHOOL_CAMPAIGN_IDX = SCHOOL_SLIDES.findIndex((s) => s.id === 'school-campaign');
 
 const FAIRNESS_NAV_DOTS = [
   { dot: 1, slideIdx: 1 },
@@ -264,14 +363,21 @@ const NUMBERS_NAV_DOTS = [
   { dot: 10, slideIdx: 14 },
 ];
 
+const SCHOOL_NAV_DOTS = [
+  { dot: 1, slideIdx: 1 },
+  { dot: 2, slideIdx: 3 },
+  { dot: 3, slideIdx: 4 },
+  { dot: 4, slideIdx: 5 },
+  { dot: 5, slideIdx: 6 },
+  { dot: 6, slideIdx: 8 },
+  { dot: 7, slideIdx: 10 },
+  { dot: 8, slideIdx: 11 },
+  { dot: 9, slideIdx: 12 },
+];
+
 const STAGE_W = 960;
 const STAGE_H = 540;
 const FOOTER_H = 54;
-const FAVICONS: Record<'hub' | EpisodeId, string> = {
-  hub: paradoxFavicon,
-  fairness: fairnessFavicon,
-  numbers: numbersFavicon,
-};
 
 function computeScale() {
   if (typeof window === 'undefined') return 1;
@@ -310,7 +416,7 @@ export function App() {
   const [matchScore, setMatchScore] = useState(38);
   const [prediction, setPrediction] = useState<MainSpecies | null>(null);
 
-  // 第 2 篇状态（数字）
+  // 第 2-A 篇状态（蛋糕镇·数字的进化）
   const [numbersDeskScore, setNumbersDeskScore] = useState({ kpiScore: 42, qualityScore: 28 });
   const [numbersPrediction, setNumbersPrediction] = useState<MainSpecies | null>(null);
 
@@ -320,8 +426,18 @@ export function App() {
   const resetDialog = useRef<HTMLDialogElement>(null);
   const scratcherRef = useRef<ScratcherHandle>(null);
 
-  const activeSlides = activeView === 'numbers' ? NUMBERS_SLIDES : FAIRNESS_SLIDES;
-  const activeNavDots = activeView === 'numbers' ? NUMBERS_NAV_DOTS : FAIRNESS_NAV_DOTS;
+  const activeSlides =
+    activeView === 'school'
+      ? SCHOOL_SLIDES
+      : activeView === 'numbers'
+        ? NUMBERS_SLIDES
+        : FAIRNESS_SLIDES;
+  const activeNavDots =
+    activeView === 'school'
+      ? SCHOOL_NAV_DOTS
+      : activeView === 'numbers'
+        ? NUMBERS_NAV_DOTS
+        : FAIRNESS_NAV_DOTS;
   const currentSlide = activeView === 'hub' ? null : activeSlides[slideIdx] ?? activeSlides[0];
   const isDark = Boolean(currentSlide && 'dark' in currentSlide && currentSlide.dark);
   const showSplashNetwork = activeView === 'hub' || slideIdx === 0 || slideIdx === 1;
@@ -343,16 +459,16 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-    if (favicon) favicon.href = FAVICONS[activeView];
-  }, [activeView]);
-
-  useEffect(() => {
     if (activeView === 'hub') {
       document.title = '政策悖论 · 可交互社会实验合集';
       return;
     }
-    const epTitle = activeView === 'numbers' ? '数字的进化' : '公平的进化';
+    const epTitle =
+      activeView === 'school'
+        ? '数字怎么说话'
+        : activeView === 'numbers'
+          ? '数字的进化'
+          : '公平的进化';
     if (!currentSlide || slideIdx === 0) {
       document.title = `${epTitle} | 政策悖论合集`;
     } else {
@@ -403,7 +519,6 @@ export function App() {
 
   function handleStartEpisode() {
     startMusic();
-    // 封面 -> 开场故事无缝保留同一张动态漂浮小人连线网
     goTo(1, { scratch: false });
   }
 
@@ -500,14 +615,14 @@ export function App() {
                   key={`ending-${runKey}`}
                   onBackToSandbox={() => goTo(FAIRNESS_SANDBOX_IDX, { scratch: true })}
                   onRestart={handleRestart}
-                  onNextEpisode={() => openEpisode('numbers', { scratch: true })}
+                  onNextEpisode={() => openEpisode('school', { scratch: true })}
                   onBackToHub={openHub}
                 />
               )}
             </>
           )}
 
-          {/* ================= 第 2 篇：数字的进化 ================= */}
+          {/* ================= 第 2-A 篇：数字的进化（蛋糕镇版，保留对比） ================= */}
           {activeView === 'numbers' && currentSlide && (
             <>
               {currentSlide.kind === 'numbers-splash' && (
@@ -570,6 +685,61 @@ export function App() {
                   onBackToSandbox={() => goTo(NUMBERS_SANDBOX_IDX, { scratch: true })}
                   onRestart={handleRestart}
                   onOpenFairness={() => openEpisode('fairness', { scratch: true })}
+                  onBackToHub={openHub}
+                />
+              )}
+            </>
+          )}
+
+          {/* ================= 第 2-B 篇：数字怎么说话（小镇学堂篇） ================= */}
+          {activeView === 'school' && currentSlide && (
+            <>
+              {currentSlide.kind === 'school-splash' && (
+                <SchoolSplashScene key={`school-splash-${runKey}`} onStart={handleStartEpisode} />
+              )}
+
+              {currentSlide.kind === 'text' && (
+                <TextSlide key={`${currentSlide.id}-${runKey}`} data={currentSlide.data} onNext={nextSlide} />
+              )}
+
+              {currentSlide.kind === 'school-warmup' && (
+                <SchoolWarmupScene key={`school-warmup-${runKey}`} onFinish={nextSlide} />
+              )}
+
+              {currentSlide.kind === 'school-counting' && (
+                <SchoolCountingScene key={`school-counting-${runKey}`} onFinish={nextSlide} />
+              )}
+
+              {currentSlide.kind === 'school-xray' && (
+                <SchoolXrayScene key={`school-xray-${runKey}`} onFinish={nextSlide} />
+              )}
+
+              {currentSlide.kind === 'school-billboard' && (
+                <SchoolBillboardScene key={`school-billboard-${runKey}`} onFinish={nextSlide} />
+              )}
+
+              {currentSlide.kind === 'school-community' && (
+                <SchoolCommunityScene key={`school-community-${runKey}`} onFinish={nextSlide} />
+              )}
+
+              {currentSlide.kind === 'school-timetable' && (
+                <SchoolTimetableScene key={`school-timetable-${runKey}`} onFinish={nextSlide} />
+              )}
+
+              {currentSlide.kind === 'school-alliance' && (
+                <SchoolAllianceScene key={`school-alliance-${runKey}`} onFinish={nextSlide} />
+              )}
+
+              {currentSlide.kind === 'school-campaign' && (
+                <SchoolCampaignScene key={`school-campaign-${runKey}`} onFinish={nextSlide} />
+              )}
+
+              {currentSlide.kind === 'school-ending' && (
+                <SchoolEndingScene
+                  key={`school-ending-${runKey}`}
+                  onBackToCampaign={() => goTo(SCHOOL_CAMPAIGN_IDX, { scratch: true, reset: true })}
+                  onRestart={handleRestart}
+                  onCompareCakeNumbers={() => openEpisode('numbers', { scratch: true })}
                   onBackToHub={openHub}
                 />
               )}

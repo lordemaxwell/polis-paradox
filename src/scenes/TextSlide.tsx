@@ -5,6 +5,7 @@ import { Peep, type PeepKind, type PeepMood } from '../components/Peep';
 export interface TextSlideData {
   dark?: boolean;
   prose?: boolean;
+  tight?: boolean;
   lines: ReactNode[];
   cta: string;
   peep?: {
@@ -18,7 +19,7 @@ export interface TextSlideData {
 export function TextSlide({ data, onNext }: { data: TextSlideData; onNext: () => void }) {
   return (
     <div
-      className={`slide text-slide ${data.dark ? 'slide--dark' : ''} ${data.prose ? 'text-slide--prose' : ''}`}
+      className={`slide text-slide ${data.dark ? 'slide--dark' : ''} ${data.prose ? 'text-slide--prose' : ''} ${data.tight ? 'text-slide--tight' : ''}`}
     >
       {data.peep && (
         <div className="text-slide-peep">

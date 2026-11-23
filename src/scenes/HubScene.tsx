@@ -8,8 +8,8 @@ interface HubSceneProps {
 
 /**
  * 「政策悖论」系列合集大厅：
- * 延续《信任的进化》纯白纸面 + 四周动态漂浮小人连线网构图，
- * 零重卡片堆砌，直接用手绘墨线入口展开已上线的主题篇章，并自然预留后续篇章位置。
+ * 支持三篇并列展示（01 公平的进化 / 02-A 数字的进化·蛋糕镇 / 02-B 数字怎么说话·小镇学堂），
+ * 方便直接对比试玩不同机制版本。
  */
 export function HubScene({ onSelectEpisode }: HubSceneProps) {
   return (
@@ -18,41 +18,47 @@ export function HubScene({ onSelectEpisode }: HubSceneProps) {
         <p className="hub-eyebrow">POLICY PARADOX · 可交互社会实验合集</p>
         <h1 className="hub-title">政策悖论</h1>
         <p className="hub-subtitle">
-          光靠讲道理很难想明白规则的背面——挑一个主题，亲手试错、看人群如何演化。
+          光靠讲道理很难想明白规则的背面——挑一个主题，亲手试错、看现实如何回应。
         </p>
       </header>
 
-      <ul className="hub-grid" role="list" aria-label="可体验主题篇章">
+      <ul className="hub-grid hub-grid--3" role="list" aria-label="可体验主题篇章">
         {EPISODES.map((ep) => (
           <li key={ep.id} className="hub-item">
-            <article className="hub-card">
+            <article className="hub-card hub-card--compact">
               <div className="hub-card-top">
                 <span className="hub-order" style={{ color: ep.accent }}>
-                  第 {ep.order} 篇 · {ep.chapterTag}
+                  {ep.order} · {ep.chapterTag}
                 </span>
-                {ep.isNew && <span className="hub-new-pill">新篇章</span>}
+                {ep.isNew && <span className="hub-new-pill">新版</span>}
               </div>
 
-              <div className="hub-card-main">
+              <div className="hub-card-visual">
                 <div className="hub-peeps" aria-hidden="true">
                   {ep.id === 'fairness' ? (
                     <>
-                      <Peep kind="workhorse" facing="right" mood="happy" size={56} />
-                      <Peep kind="fragile" facing="left" mood="neutral" size={56} />
+                      <Peep kind="workhorse" facing="right" mood="happy" size={48} />
+                      <Peep kind="fragile" facing="left" mood="neutral" size={48} />
+                    </>
+                  ) : ep.id === 'numbers' ? (
+                    <>
+                      <Peep kind="optimizer" facing="right" mood="smug" size={48} />
+                      <Peep kind="sloth" facing="left" mood="happy" disguised size={48} />
                     </>
                   ) : (
                     <>
-                      <Peep kind="optimizer" facing="right" mood="smug" size={56} />
-                      <Peep kind="sloth" facing="left" mood="happy" disguised size={56} />
+                      <Peep kind="fragile" facing="right" mood="happy" size={48} />
+                      <Peep kind="gambler" facing="left" mood="neutral" size={48} />
                     </>
                   )}
                 </div>
-
-                <div className="hub-card-copy">
-                  <h2 className="hub-card-title">{ep.fullTitle}</h2>
-                  <p className="hub-card-hook">{ep.hook}</p>
+                <div>
+                  <h2 className="hub-card-title hub-card-title--sm">{ep.fullTitle}</h2>
+                  {ep.subtitleTag && <span className="hub-card-subtag">{ep.subtitleTag}</span>}
                 </div>
               </div>
+
+              <p className="hub-card-hook">{ep.hook}</p>
 
               <div className="hub-card-foot">
                 <span className="hub-duration">{ep.duration}</span>

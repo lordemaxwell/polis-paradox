@@ -30,7 +30,7 @@ export function EndingScene({
       <div className="ending-actions">
         {onNextEpisode && (
           <HandButton variant="gold" onClick={onNextEpisode}>
-            下一篇：数字的进化 →
+            下一篇：数字怎么说话 →
           </HandButton>
         )}
         <HandButton variant={onNextEpisode ? 'subtle' : 'gold'} onClick={onBackToSandbox}>
