@@ -25,7 +25,7 @@ export function SchoolTimetableScene({ onFinish }: SchoolTimetableSceneProps) {
 
   function triggerStep(next: 1 | 2 | 3) {
     setStep(next);
-    if (next === 1) playSound('thump');
+    if (next === 1) playSound('tape_rip');
     else if (next === 2) playSound('evil_laugh');
     else playSound('squeak');
   }

@@ -4,18 +4,19 @@ const dist = new URL('../dist/', import.meta.url);
 const index = await readFile(new URL('index.html', dist), 'utf8');
 const script = index.match(/<script\b[^>]*\bsrc="(\.\/assets\/[^"]+\.js)"[^>]*><\/script>/);
 const style = index.match(/<link\b[^>]*\bhref="(\.\/assets\/[^"]+\.css)"[^>]*>/);
-const favicon = index.match(/<link\b[^>]*\brel="icon"[^>]*\bhref="(\.\/assets\/[^"]+\.svg)"[^>]*>/);
+const favicon = index.match(/<link\b[^>]*\brel="icon"[^>]*\bhref="(\.\/assets\/[^"]+\.(png|svg))"[^>]*>/);
 
 if (!script || !style || !favicon || index.includes('rel="modulepreload"')) {
-  throw new Error('Expected one bundled JavaScript entry, one stylesheet, and one SVG favicon for the offline demo.');
+  throw new Error('Expected one bundled JavaScript entry, one stylesheet, and one PNG or SVG favicon for the offline demo.');
 }
 
-const [js, css, faviconSvg] = await Promise.all([
+const [js, css, faviconBytes] = await Promise.all([
   readFile(new URL(script[1], dist), 'utf8'),
   readFile(new URL(style[1], dist), 'utf8'),
   readFile(new URL(favicon[1], dist)),
 ]);
-const faviconUrl = 'data:image/svg+xml;base64,' + faviconSvg.toString('base64');
+const faviconType = favicon[2] === 'png' ? 'image/png' : 'image/svg+xml';
+const faviconUrl = 'data:' + faviconType + ';base64,' + faviconBytes.toString('base64');
 const demo = index
   .replace(favicon[0], () => favicon[0].replace(favicon[1], faviconUrl))
   .replace(script[0], () => `<script type="module">${js.replace(/<\/script/gi, '<\\/script')}</script>`)

@@ -23,7 +23,7 @@ export function SchoolWarmupScene({ onFinish }: SchoolWarmupSceneProps) {
 
   function handleMeasure() {
     if (currentMeasured) return;
-    playSound('coin_get');
+    playSound('stamp');
     const next = [...measured, activeVisitor.id];
     setMeasured(next);
   }

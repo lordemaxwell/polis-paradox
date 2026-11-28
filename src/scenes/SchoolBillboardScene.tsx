@@ -46,13 +46,13 @@ export function SchoolBillboardScene({ onFinish }: SchoolBillboardSceneProps) {
   function slamStamp(next: 'positive' | 'negative') {
     setSpin(next);
     setStampSeq((n) => n + 1);
-    playSound(next === 'positive' ? 'coin_get' : 'thump');
+    playSound(next === 'positive' ? 'stamp' : 'thump');
   }
 
   function advanceNorm() {
     const next = (normStep + 1) % NORM_STEPS.length;
     setNormStep(next);
-    playSound(next === 2 ? 'evil_laugh' : 'coin_insert');
+    playSound(next === 2 ? 'evil_laugh' : 'toggle');
   }
 
   function whackTarget(idx: number) {

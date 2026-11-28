@@ -74,7 +74,7 @@ export function SchoolCampaignScene({ onFinish }: SchoolCampaignSceneProps) {
     setRunCount((n) => n + 1);
     playSound('whoosh');
     timerRef.current = window.setTimeout(() => {
-      playSound('coin_insert');
+      playSound('stamp');
     }, 260);
   }
 
@@ -99,7 +99,7 @@ export function SchoolCampaignScene({ onFinish }: SchoolCampaignSceneProps) {
   const isHollow = cfg.tieBudgetToScore && cfg.allowExcludeSlow;
 
   const newspaperLine = isHollow
-    ? `《镇日报》喜报：学堂达标率冲上 ${paperPassRate}%！（注：已贴掉 7 节体美课并分流慢热生）`
+    ? `《镇日报》喜报：学堂达标率冲上 ${paperPassRate}%！（注：已替换 ${tapedCount} 节非主科课并分流慢热生）`
     : isZeroNumbers
       ? '《镇日报》快讯：学堂彻底取消统计——课表很自由，但暗处求助的孩子再也没人看见…'
       : isHealthy
@@ -140,7 +140,7 @@ export function SchoolCampaignScene({ onFinish }: SchoolCampaignSceneProps) {
         <div className="live-stage-top">
           <strong>小镇学堂 · 活体实验舞台</strong>
           <div className="live-quick-nums">
-            <span style={{ color: '#6C5CE7' }}>账面 {paperPassRate}%</span>
+            <span style={{ color: '#6C5CE7' }}>{isZeroNumbers ? '达标率未统计' : `账面 ${paperPassRate}%`}</span>
             <span>·</span>
             <span style={{ color: realGrowth >= 75 ? '#2f7d18' : '#cc2929' }}>真实活力 {realGrowth}%</span>
           </div>

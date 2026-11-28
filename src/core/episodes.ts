@@ -1,10 +1,21 @@
-export type EpisodeId = 'fairness' | 'numbers' | 'school';
+import efficiencyFavicon from '../assets/favicons/efficiency-scale.svg';
+import fairnessFavicon from '../assets/favicons/equity-cake.png';
+import numbersFavicon from '../assets/favicons/numbers-a.svg';
+import schoolFavicon from '../assets/favicons/numbers-b.svg';
+import hubFavicon from '../assets/favicons/paradox-rosette.png';
+
+export type EpisodeId = 'fairness' | 'numbers' | 'school' | 'efficiency';
+
+export const FAVICONS: Record<'hub' | EpisodeId, { href: string; type: string }> = {
+  hub: { href: hubFavicon, type: 'image/png' },
+  fairness: { href: fairnessFavicon, type: 'image/png' },
+  numbers: { href: numbersFavicon, type: 'image/svg+xml' },
+  school: { href: schoolFavicon, type: 'image/svg+xml' },
+  efficiency: { href: efficiencyFavicon, type: 'image/svg+xml' },
+};
 
 export interface EpisodeMeta {
   id: EpisodeId;
-  order: string;
-  titleTop: string;
-  titleBottom: string;
   fullTitle: string;
   subtitleTag?: string;
   englishTitle: string;
@@ -18,9 +29,6 @@ export interface EpisodeMeta {
 export const EPISODES: EpisodeMeta[] = [
   {
     id: 'fairness',
-    order: '01',
-    titleTop: '公平',
-    titleBottom: '的进化',
     fullTitle: '公平的进化',
     englishTitle: 'The Evolution of Fairness',
     chapterTag: 'Equity · 分配悖论',
@@ -30,9 +38,6 @@ export const EPISODES: EpisodeMeta[] = [
   },
   {
     id: 'numbers',
-    order: '02-A',
-    titleTop: '数字',
-    titleBottom: '的进化',
     fullTitle: '数字的进化',
     subtitleTag: '蛋糕镇版',
     englishTitle: 'The Evolution of Numbers',
@@ -43,9 +48,6 @@ export const EPISODES: EpisodeMeta[] = [
   },
   {
     id: 'school',
-    order: '02-B',
-    titleTop: '数字',
-    titleBottom: '怎么说话',
     fullTitle: '数字怎么说话',
     subtitleTag: '小镇学堂篇',
     englishTitle: 'How Numbers Speak',
@@ -53,12 +55,21 @@ export const EPISODES: EpisodeMeta[] = [
     hook: '从红榜排名、消失的体育课到评教同盟——看数字如何重塑一座学堂。',
     duration: '约 7 分钟',
     accent: '#E04658',
+  },
+  {
+    id: 'efficiency',
+    fullTitle: '谁的效率',
+    subtitleTag: '清溪镇教育篇',
+    englishTitle: 'Whose Efficiency?',
+    chapterTag: 'Efficiency · 投入与产出',
+    hook: '从撤点并校、民办「火箭班」到十年漏水桶——看同一道效率算式为何越算越分歧。',
+    duration: '约 6 分钟',
+    accent: '#1F8A70',
     isNew: true,
   },
 ];
 
 export const UPCOMING_THEMES = [
-  { order: '03', label: '效率 · Efficiency' },
   { order: '04', label: '声音 · Interests' },
   { order: '05', label: '边界 · Liberty & Security' },
   { order: '06', label: '奖惩 · Inducements' },
@@ -67,7 +78,7 @@ export const UPCOMING_THEMES = [
 export function readEpisodeFromHash(): EpisodeId | 'hub' {
   if (typeof window === 'undefined') return 'hub';
   const raw = window.location.hash.replace(/^#\/?/, '').trim().toLowerCase();
-  if (raw === 'fairness' || raw === 'numbers') return raw;
+  if (raw === 'fairness' || raw === 'numbers' || raw === 'efficiency') return raw;
   if (raw === 'school' || raw === 'numbers-school') return 'school';
   return 'hub';
 }

@@ -14,15 +14,17 @@ interface StudentRoundDef {
   kind: MainSpecies;
   prompt: string;
   strict: { stars: number; learnDelta: number; mood: PeepMood; quote: string; sound: 'coin_get' | 'thump' | 'squeak' };
-  easy: { stars: number; learnDelta: number; mood: PeepMood; quote: string; sound: 'evil_laugh' | 'coin_insert' | 'coin_get' };
+  easy: { stars: number; learnDelta: number; mood: PeepMood; quote: string; sound: 'evil_laugh' | 'squeak' | 'coin_get' };
 }
+
+const INITIAL_LEARNING = 10;
 
 const TEACHER_ROUNDS: StudentRoundDef[] = [
   {
     kind: 'workhorse',
     prompt: '实干生举手：“老师，这章原理好深，今天讲透难点还是直接划考题？”',
     strict: { stars: 5, learnDelta: 22, mood: 'happy', quote: '太扎实了！听懂底层原理真爽，五星好评！', sound: 'coin_get' },
-    easy: { stars: 3, learnDelta: 5, mood: 'sad', quote: '啊？光划原题不讲原理呀…那只能给三星吧。', sound: 'coin_insert' },
+    easy: { stars: 3, learnDelta: 5, mood: 'sad', quote: '啊？光划原题不讲原理呀…那只能给三星吧。', sound: 'squeak' },
   },
   {
     kind: 'sloth',
@@ -50,6 +52,16 @@ const TEACHER_ROUNDS: StudentRoundDef[] = [
   },
 ];
 
+const STRICT_LEARNING = TEACHER_ROUNDS.reduce(
+  (learning, round) => Math.min(100, learning + round.strict.learnDelta),
+  INITIAL_LEARNING,
+);
+
+const averageStars = (stars: number[]) => stars.reduce((total, value) => total + value, 0) / stars.length;
+const STRICT_STARS = averageStars(TEACHER_ROUNDS.map((round) => round.strict.stars));
+const EASY_STARS = averageStars(TEACHER_ROUNDS.map((round) => round.easy.stars));
+
+
 /**
  * 第 7 节爆爽升级：《你亲自当老师扛 5 轮评教！》
  * 像《公平的进化》面对面博弈一样上头：
@@ -63,7 +75,7 @@ export function SchoolAllianceScene({ onFinish }: SchoolAllianceSceneProps) {
   const [roundIdx, setRoundIdx] = useState(0);
   const [starsLog, setStarsLog] = useState<number[]>([]);
   const [easyCount, setEasyCount] = useState(0);
-  const [realLearn, setRealLearn] = useState(10);
+  const [realLearn, setRealLearn] = useState(INITIAL_LEARNING);
   const [phase, setPhase] = useState<'choose' | 'react' | 'switch'>('choose');
   const [lastPick, setLastPick] = useState<'strict' | 'easy' | null>(null);
   const timersRef = useRef<number[]>([]);
@@ -80,10 +92,7 @@ export function SchoolAllianceScene({ onFinish }: SchoolAllianceSceneProps) {
   }, []);
 
   const current = TEACHER_ROUNDS[Math.min(roundIdx, TEACHER_ROUNDS.length - 1)];
-  const avgStars =
-    starsLog.length > 0
-      ? Math.round((starsLog.reduce((a, b) => a + b, 0) / starsLog.length) * 10) / 10
-      : null;
+  const avgStars = starsLog.length ? averageStars(starsLog) : null;
   const inDanger = avgStars !== null && avgStars < 3.8;
 
   function chooseTeach(pick: 'strict' | 'easy') {
@@ -119,7 +128,7 @@ export function SchoolAllianceScene({ onFinish }: SchoolAllianceSceneProps) {
     setRoundIdx(0);
     setStarsLog([]);
     setEasyCount(0);
-    setRealLearn(10);
+    setRealLearn(INITIAL_LEARNING);
     setLastPick(null);
     setPhase('choose');
     playSound('page');
@@ -141,7 +150,7 @@ export function SchoolAllianceScene({ onFinish }: SchoolAllianceSceneProps) {
           <div className="decoupled-card decoupled-card--before">
             <h3>刚才的高利害评教</h3>
             <p>
-              学生掌握老师饭碗 → 严教掉到 <b>2.4★ 被解雇</b>；放水飙到 <b>4.9★ 拿奖金</b>。
+              五轮都认真教，评教均分 <b>{STRICT_STARS.toFixed(1)}★</b>。五轮都放水，评教均分 <b>{EASY_STARS.toFixed(1)}★</b>。
               <br />
               就像原著说的：<b>“学生按份付钱请老师批卷子”</b>。
             </p>
@@ -150,7 +159,7 @@ export function SchoolAllianceScene({ onFinish }: SchoolAllianceSceneProps) {
           <div className="decoupled-card decoupled-card--after">
             <h3>解绑 + 同行听课后</h3>
             <p>
-              放水老师推门听课当场露馅！严师敢讲真难题，小玻璃的“讲慢一点”匿名建议也真的被老师采纳，<b>真实学习力回升至 88%！</b>
+              你的本局学习力是 <b>{realLearn}%</b>。沿用这五位学生和同一套学习力公式，若五轮都认真教学，结果为 <b>{STRICT_LEARNING}%</b>。
             </p>
           </div>
         </div>
@@ -231,7 +240,7 @@ export function SchoolAllianceScene({ onFinish }: SchoolAllianceSceneProps) {
             <strong style={{ color: realLearn >= 65 ? '#2f7d18' : '#cc2929' }}>
               {realLearn}%
             </strong>
-            <small>{realLearn < 50 ? '报表满分，知识空心' : '守住了真本事却差点丢饭碗'}</small>
+            <small>{realLearn < 50 ? '本局学习力偏低' : '本局学习力较高'}</small>
           </div>
         </div>
 
@@ -257,7 +266,7 @@ export function SchoolAllianceScene({ onFinish }: SchoolAllianceSceneProps) {
             rays
             onClick={() => {
               setMode('decoupled');
-              playSound('coin_get');
+              playSound('resolve');
             }}
           >
             拆开利害绑定看看 →
@@ -296,7 +305,7 @@ export function SchoolAllianceScene({ onFinish }: SchoolAllianceSceneProps) {
 
         <div className="desk-dual-scores">
           <span className={`desk-score-pill ${inDanger ? 'teacher-danger-pill' : ''}`}>
-            评教均分（底线 3.8★）<b>{avgStars !== null ? `${avgStars.toFixed(1)}★` : '—'}</b>
+            评教均分（底线 3.8★）<b>{avgStars !== null ? `${avgStars.toFixed(2)}★` : '—'}</b>
           </span>
           <span className="desk-score-pill desk-score-pill--real">
             学生真本事 <b>{realLearn}%</b>

@@ -9,6 +9,7 @@ interface SchoolEndingSceneProps {
   onBackToCampaign: () => void;
   onRestart: () => void;
   onCompareCakeNumbers: () => void;
+  onNextEpisode?: () => void;
   onBackToHub: () => void;
   onStageChange?: (stage: ConclusionStage) => void;
 }
@@ -36,6 +37,7 @@ export function SchoolEndingScene({
   onBackToCampaign,
   onRestart,
   onCompareCakeNumbers,
+  onNextEpisode,
   onBackToHub,
   onStageChange,
 }: SchoolEndingSceneProps) {
@@ -117,7 +119,7 @@ export function SchoolEndingScene({
         <>
           “明尼阿波利斯沃克艺术中心的儿童美术课堂” · WPA Federal Art Project, 1941
           <br />
-          美国国家档案馆藏（馆藏编号 196150 · Public Domain · 按展示比例裁剪）
+          美国国家档案馆藏（馆藏编号 196150 · Public Domain）
         </>
       }
       creditsHeadline={
@@ -129,7 +131,14 @@ export function SchoolEndingScene({
       }
       creditsNote="理论源自 Deborah Stone《政策悖论》Numbers 一章 · 致敬 Nicky Case《信任的进化》 · 配乐 “Bleu” by Komiku (CC0)"
       actions={[
-        { label: '回到活体学堂总控台', variant: 'gold', onClick: onBackToCampaign },
+        ...(onNextEpisode
+          ? [{ label: '下一篇：谁的效率 →', variant: 'gold' as const, onClick: onNextEpisode }]
+          : []),
+        {
+          label: '回到活体学堂总控台',
+          variant: onNextEpisode ? 'subtle' : 'gold',
+          onClick: onBackToCampaign,
+        },
         { label: '对比《数字的进化（蛋糕镇）》', variant: 'subtle', onClick: onCompareCakeNumbers },
         { label: '返回政策悖论合集', variant: 'subtle', onClick: onBackToHub },
         { label: '重头再玩', variant: 'subtle', onClick: onRestart },

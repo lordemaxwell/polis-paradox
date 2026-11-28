@@ -2,7 +2,7 @@ import { useId, useMemo, useRef, useState, type CSSProperties, type PointerEvent
 import { Award, CheckCircle2, Flame, RotateCcw } from 'lucide-react';
 import { HandButton } from '../components/HandButton';
 import { HatIcon, Peep, peepColors } from '../components/Peep';
-import { SCHOOL_ROLES, SCHOOL_STUDENTS, type SchoolStudent } from '../core/schoolData';
+import { computeSchoolReport, SCHOOL_ROLES, SCHOOL_STUDENTS, type SchoolStudent } from '../core/schoolData';
 import { playSound } from '../core/sound';
 
 interface SchoolCountingSceneProps {
@@ -29,77 +29,29 @@ export function SchoolCountingScene({ onFinish }: SchoolCountingSceneProps) {
   const [boomHit, setBoomHit] = useState(false);
   const [crisisHit, setCrisisHit] = useState(false);
 
-  const stats = useMemo(() => {
-    const excludedSet = new Set(excludedIds);
-    const sortedByRank = [...SCHOOL_STUDENTS].sort((a, b) => b.score - a.score || a.id - b.id);
-    const rankMap = new Map<number, number>();
-    sortedByRank.forEach((s, idx) => rankMap.set(s.id, idx + 1));
-
-    const items = SCHOOL_STUDENTS.map((student) => {
-      const included = !excludedSet.has(student.id);
-      const passed = included && student.score >= cutoff;
-      return { student, included, passed, rank: rankMap.get(student.id) ?? 20 };
-    });
-
-    const vals = items
-      .filter((i) => i.included)
-      .map((i) => i.student.score)
-      .sort((a, b) => a - b);
-
-    const includedCount = vals.length;
-    const excludedCount = SCHOOL_STUDENTS.length - includedCount;
-    const passedCount = items.filter((i) => i.passed).length;
-    const failedCount = includedCount - passedCount;
-    const passRate = includedCount > 0 ? Math.round((passedCount / includedCount) * 100) : 0;
-    const failRate = 100 - passRate;
-
-    const sum = vals.reduce((a, b) => a + b, 0);
-    const mean = includedCount > 0 ? Math.round((sum / includedCount) * 10) / 10 : 0;
-    let median = 0;
-    if (includedCount > 0) {
-      const mid = Math.floor(includedCount / 2);
-      median =
-        includedCount % 2 === 1
-          ? vals[mid]
-          : Math.round(((vals[mid - 1] + vals[mid]) / 2) * 10) / 10;
-    }
-
-    const headlineValue = statMode === 'mean' ? mean : median;
-    const borderlineCount = items.filter(
-      (i) => i.included && !i.passed && cutoff - i.student.score <= 2,
-    ).length;
-
-    return {
-      items,
-      includedCount,
-      excludedCount,
-      passedCount,
-      failedCount,
-      passRate,
-      failRate,
-      mean,
-      median,
-      headlineValue,
-      borderlineCount,
-    };
-  }, [cutoff, excludedIds, statMode]);
+  const stats = useMemo(() => computeSchoolReport({
+    cutoff,
+    excludedIds,
+    statMode,
+    excludeZero: false,
+    excludeTransfer: false,
+  }), [cutoff, excludedIds, statMode]);
+  const closestToPass = stats.items
+    .filter(({ student, included, passed }) => included && !passed && cutoff - student.score <= 2)
+    .reduce<SchoolStudent | null>((closest, { student }) =>
+      !closest || student.score > closest.score ? student : closest, null);
 
   const boomMet = stats.passRate >= 80 && stats.headlineValue >= 70;
   const crisisMet = stats.failRate >= 60 && stats.headlineValue <= 63;
 
   function checkMissionSound(nextCutoff: number, nextExcl: number[], nextStat: 'median' | 'mean') {
-    const exclSet = new Set(nextExcl);
-    const inc = SCHOOL_STUDENTS.filter((s) => !exclSet.has(s.id));
-    if (inc.length === 0) return;
-    const passed = inc.filter((s) => s.score >= nextCutoff).length;
-    const pr = Math.round((passed / inc.length) * 100);
-    const fr = 100 - pr;
-    const vals = inc.map((s) => s.score).sort((a, b) => a - b);
-    const mean = Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10;
-    const mid = Math.floor(vals.length / 2);
-    const median = vals.length % 2 === 1 ? vals[mid] : Math.round(((vals[mid - 1] + vals[mid]) / 2) * 10) / 10;
-    const hv = nextStat === 'mean' ? mean : median;
-
+    const { passRate: pr, failRate: fr, headlineValue: hv } = computeSchoolReport({
+      cutoff: nextCutoff,
+      excludedIds: nextExcl,
+      statMode: nextStat,
+      excludeZero: false,
+      excludeTransfer: false,
+    });
     if (stage === 'boom' && !boomHit && pr >= 80 && hv >= 70) {
       setBoomHit(true);
       playSound('coin_get');
@@ -113,7 +65,7 @@ export function SchoolCountingScene({ onFinish }: SchoolCountingSceneProps) {
     const clamped = Math.max(50, Math.min(75, Math.round(next)));
     if (clamped === cutoff) return;
     setCutoff(clamped);
-    playSound('coin_insert');
+    playSound('tick');
     checkMissionSound(clamped, excludedIds, statMode);
   }
 
@@ -189,7 +141,7 @@ export function SchoolCountingScene({ onFinish }: SchoolCountingSceneProps) {
             <Flame size={14} aria-hidden="true" /> 红榜排名已贴上教室墙！
           </span>
           <p className="school-top-copy" aria-live="polite">
-            卷面一分未改，但一贴上 <b>#1 ～ #20 公开红榜</b>，整个教室的空气瞬间变味了——
+            卷面一分未改，但一贴上 <b>全班公开红榜</b>，整个教室的空气瞬间变味了——
           </p>
         </div>
 
@@ -197,7 +149,8 @@ export function SchoolCountingScene({ onFinish }: SchoolCountingSceneProps) {
           {rankedItems.map(({ student, rank }) => {
             const isTop = rank <= 4;
             const isAnxious = rank >= 10 && rank <= 16;
-            const isBottom = rank >= 17 || student.status === 'borderline59';
+            const nearCutoff = student.score < cutoff && cutoff - student.score <= 2;
+            const isBottom = rank >= 17 || nearCutoff;
             const mood = isTop
               ? student.kind === 'optimizer'
                 ? 'smug'
@@ -226,8 +179,8 @@ export function SchoolCountingScene({ onFinish }: SchoolCountingSceneProps) {
                 <span className="rank-note">
                   {rank === 1
                     ? '专刷拉分题！'
-                    : student.status === 'borderline59'
-                      ? '差 1 分好丢脸…'
+                    : nearCutoff
+                      ? `差 ${cutoff - student.score} 分过线…`
                       : isAnxious
                         ? '偷瞄同桌名次'
                         : isBottom
@@ -241,7 +194,7 @@ export function SchoolCountingScene({ onFinish }: SchoolCountingSceneProps) {
 
         <div className="rankwall-footer">
           <p className="rankwall-insight">
-            <b>数字从来不只是算术：</b>贴上红榜后，数字变成公开规范——前排开卷刷分，中排冷汗偷瞄，差 1 分的小玻璃陷入羞耻。
+            <b>数字从来不只是算术：</b>贴上红榜后，数字变成公开规范——前排开卷刷分，中排冷汗偷瞄，差一点过线的学生也会感到压力。
           </p>
           <HandButton variant="outline" size="lg" rays onClick={onFinish}>
             那不看分数，数硬件总行吧？ →
@@ -294,7 +247,7 @@ export function SchoolCountingScene({ onFinish }: SchoolCountingSceneProps) {
           {stage === 'crisis' && crisisMet && (
             <HandButton variant="dark" size="sm" onClick={() => { setStage('rankwall'); playSound('thump'); }}>
               <Award size={15} aria-hidden="true" style={{ marginRight: 5 }} />
-              贴上 1~20 名红榜！
+              贴上全班红榜！
             </HandButton>
           )}
         </div>
@@ -410,9 +363,10 @@ export function SchoolCountingScene({ onFinish }: SchoolCountingSceneProps) {
                 <b style={{ color: '#CC2929' }}>{SCHOOL_ROLES[lastBanished.kind].name}（{lastBanished.score}分）在门外喊冤：</b>
                 “{lastBanished.protest}”
               </>
-            ) : stats.borderlineCount > 0 ? (
+            ) : closestToPass ? (
               <>
-                <b style={{ color: '#E04658' }}>59 分悬崖：</b>差 1 分的小玻璃举卷抗议：“我 59 他 60，凭啥我就不及格？！”
+                <b style={{ color: '#E04658' }}>及格线附近</b>　“我考了 {closestToPass.score} 分，
+                只差 {cutoff - closestToPass.score} 分就到 {cutoff} 分了。”
               </>
             ) : (
               '小技巧：试试直接点左边几个低分小人藏进门外小黑屋，再把中位数切到平均分！'
@@ -556,7 +510,7 @@ export function SchoolCountingScene({ onFinish }: SchoolCountingSceneProps) {
               aria-pressed={statMode === 'median'}
               onClick={() => {
                 setStatMode('median');
-                playSound('coin_insert');
+                playSound('toggle');
                 checkMissionSound(cutoff, excludedIds, 'median');
               }}
             >
@@ -568,7 +522,7 @@ export function SchoolCountingScene({ onFinish }: SchoolCountingSceneProps) {
               aria-pressed={statMode === 'mean'}
               onClick={() => {
                 setStatMode('mean');
-                playSound('coin_insert');
+                playSound('toggle');
                 checkMissionSound(cutoff, excludedIds, 'mean');
               }}
             >

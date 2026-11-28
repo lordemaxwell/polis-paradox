@@ -24,11 +24,13 @@ export function SchoolCommunityScene({ onFinish }: SchoolCommunitySceneProps) {
   useEffect(() => {
     if (!countingStarted || litCount >= FRAGILE_IDS.length) return;
     const t = window.setTimeout(() => {
-      setLitCount((n) => {
-        const next = n + 1;
-        playSound(next === FRAGILE_IDS.length ? 'coin_get' : 'coin_insert');
-        return next;
-      });
+      const next = litCount + 1;
+      setLitCount(next);
+      if (next === FRAGILE_IDS.length) {
+        playSound('light_chord');
+      } else {
+        playSound('light_step', { step: next - 1 });
+      }
     }, 300);
     return () => window.clearTimeout(t);
   }, [countingStarted, litCount]);
@@ -125,7 +127,7 @@ export function SchoolCommunityScene({ onFinish }: SchoolCommunitySceneProps) {
             onClick={() => {
               setCountingStarted(true);
               setLitCount(1);
-              playSound('coin_insert');
+              playSound('light_step', { step: 0 });
             }}
           >
             启动匿名困扰登记 · 开始计数

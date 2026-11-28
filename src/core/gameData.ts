@@ -65,7 +65,7 @@ export const characterByKind: Record<MainSpecies, CharacterReveal> = {
 
 /* ================= 核心装置 1：面对面分蛋糕（极简二选一，先玩后揭秘） ================= */
 
-export type MatchChoice = 'merit' | 'care' | 'lottery';
+export type MatchChoice = 'merit' | 'need' | 'lottery' | 'gift' | 'equal';
 
 export interface OpponentRoundState {
   opponentIndex: number;
@@ -74,6 +74,7 @@ export interface OpponentRoundState {
   playerBaked: number;
   oppBaked: number;
   oppNeed: number;
+  oppMeritBonus?: number;
   disguised: boolean;
   isCupcake: boolean;
 }
@@ -84,7 +85,7 @@ export interface RoundOutcome {
   oppMood: PeepMood;
   oppDisguised: boolean;
   reactionLine: string;
-  sound: 'coin_get' | 'thump' | 'squeak' | 'evil_laugh' | 'coin_insert';
+  sound: 'coin_get' | 'thump' | 'squeak' | 'evil_laugh' | 'score_tick';
   scoreDelta: number;
   nextStrikeCount: number;
   nextSlothFaking: boolean;
@@ -116,190 +117,120 @@ export function getOpponentSetup(
         isCupcake: false,
       };
     case 'optimizer':
-      return { opponentIndex, roundInMatch, kind, playerBaked: 2, oppBaked: 2, oppNeed: 2, disguised: false, isCupcake: false };
+      return { opponentIndex, roundInMatch, kind, playerBaked: 2, oppBaked: 2, oppNeed: 2, oppMeritBonus: 4, disguised: false, isCupcake: false };
     case 'gambler':
       return { opponentIndex, roundInMatch, kind, playerBaked: 0, oppBaked: 1, oppNeed: 1, disguised: false, isCupcake: true };
   }
+}
+
+export function getMatchAllocation(
+  setup: Pick<OpponentRoundState, 'playerBaked' | 'oppBaked' | 'oppNeed' | 'oppMeritBonus'>,
+  choice: MatchChoice,
+  draw = Math.random,
+) {
+  const total = setup.playerBaked + setup.oppBaked;
+  let oppGot: number;
+  switch (choice) {
+    case 'equal':
+      oppGot = total / 2;
+      break;
+    case 'need':
+      oppGot = Math.min(total, setup.oppNeed);
+      break;
+    case 'merit': {
+      const bonus = setup.oppMeritBonus ?? 0;
+      oppGot = total > 0 ? (total * (setup.oppBaked + bonus)) / (total + bonus) : 0;
+      break;
+    }
+    case 'lottery':
+      oppGot = draw() < 0.5 ? total : 0;
+      break;
+    case 'gift':
+      oppGot = total;
+      break;
+  }
+  return { playerGot: total - oppGot, oppGot };
 }
 
 export function resolveMatchRound(
   setup: OpponentRoundState,
   choice: MatchChoice,
   strikeCount: number,
-  slothFaking: boolean,
-  turnSeed: number,
+  draw = Math.random,
 ): RoundOutcome {
-  const total = setup.playerBaked + setup.oppBaked;
-
-  if (setup.kind === 'workhorse') {
-    if (setup.oppBaked === 0) {
-      if (choice === 'merit') {
-        return {
-          playerGot: 1,
-          oppGot: 0,
-          oppMood: 'angry',
-          oppDisguised: false,
-          reactionLine: '炉子早就凉透了，别想让我干活！',
-          sound: 'thump',
-          scoreDelta: 1,
-          nextStrikeCount: strikeCount,
-          nextSlothFaking: false,
-        };
-      }
-      return {
-        playerGot: 0,
-        oppGot: 1,
-        oppMood: 'smug',
-        oppDisguised: false,
-        reactionLine: '哟，不干活也有人喂饭？那我更不开火了！',
-        sound: 'thump',
-        scoreDelta: 1,
-        nextStrikeCount: strikeCount,
-        nextSlothFaking: false,
-      };
-    }
-
-    if (choice === 'merit') {
-      return {
-        playerGot: setup.playerBaked,
-        oppGot: setup.oppBaked,
-        oppMood: 'happy',
-        oppDisguised: false,
-        reactionLine: '痛快！多劳多得，下轮我加足马力再烤一炉！',
-        sound: 'coin_get',
-        scoreDelta: 4,
-        nextStrikeCount: 0,
-        nextSlothFaking: false,
-      };
-    }
-
-    const oppGot = Math.floor(total / 2);
-    const nextStrike = strikeCount + 1;
-    return {
-      playerGot: total - oppGot,
-      oppGot,
-      oppMood: 'angry',
-      oppDisguised: false,
-      reactionLine:
-        nextStrike === 1
-          ? `啥？我辛苦烤了 ${setup.oppBaked} 块才分这点？下轮少烤一半！`
-          : '行行行，爱谁烤谁烤，老子关烤箱了！',
-      sound: 'thump',
-      scoreDelta: 2,
-      nextStrikeCount: nextStrike,
-      nextSlothFaking: false,
-    };
-  }
-
-  if (setup.kind === 'fragile') {
-    if (choice === 'care') {
-      return {
-        playerGot: 1,
-        oppGot: 3,
-        oppMood: 'happy',
-        oppDisguised: false,
-        reactionLine: '谢谢你……今天总算没有饿着肚子了！',
-        sound: 'coin_get',
-        scoreDelta: 4,
-        nextStrikeCount: 0,
-        nextSlothFaking: false,
-      };
-    }
-    return {
-      playerGot: 3,
-      oppGot: 1,
-      oppMood: 'sad',
-      oppDisguised: false,
-      reactionLine: '呜……我已经很努力了，真的烤不动更多……',
-      sound: 'squeak',
-      scoreDelta: 1,
-      nextStrikeCount: 0,
-      nextSlothFaking: false,
-    };
-  }
-
-  if (setup.kind === 'sloth') {
-    if (choice === 'merit') {
-      const oppGot = setup.oppBaked;
-      return {
-        playerGot: setup.playerBaked,
-        oppGot,
-        oppMood: oppGot === 0 ? 'sad' : 'neutral',
-        oppDisguised: false,
-        reactionLine:
-          oppGot === 0 ? '诶？装病不给发蛋糕？算了算了，下轮老实干活……' : '啧，非要按产量算啊？一点油水都捞不着。',
-        sound: oppGot === 0 ? 'squeak' : 'coin_insert',
-        scoreDelta: oppGot > 0 ? 4 : 2,
-        nextStrikeCount: 0,
-        nextSlothFaking: false,
-      };
-    }
-    const oppGot = Math.min(total, 2);
-    return {
-      playerGot: total - oppGot,
-      oppGot,
-      oppMood: 'smug',
-      oppDisguised: true,
-      reactionLine: slothFaking ? '嘿嘿～躺着就能吃饱，谁爱干活谁干去！' : '哟呵，不干活也有兜底？下轮我贴个创可贴装病！',
-      sound: 'evil_laugh',
-      scoreDelta: slothFaking ? 1 : 2,
-      nextStrikeCount: 0,
-      nextSlothFaking: true,
-    };
-  }
-
-  if (setup.kind === 'optimizer') {
-    if (choice === 'merit') {
-      return {
-        playerGot: 1,
-        oppGot: 3,
-        oppMood: 'smug',
-        oppDisguised: false,
-        reactionLine: '根据细则第 8 条，加分项我全刷满了，多谢。',
-        sound: 'evil_laugh',
-        scoreDelta: 2,
-        nextStrikeCount: 0,
-        nextSlothFaking: false,
-      };
-    }
-    return {
-      playerGot: 2,
-      oppGot: 2,
-      oppMood: 'neutral',
-      oppDisguised: false,
-      reactionLine: '嗯，条款写得很死，勉强算个平手。',
-      sound: 'coin_get',
-      scoreDelta: 3,
-      nextStrikeCount: 0,
-      nextSlothFaking: false,
-    };
-  }
-
-  if (choice === 'lottery') {
-    const oppWins = turnSeed % 2 === 0;
-    return {
-      playerGot: oppWins ? 0 : 1,
-      oppGot: oppWins ? 1 : 0,
-      oppMood: oppWins ? 'happy' : 'neutral',
-      oppDisguised: false,
-      reactionLine: oppWins ? '哇塞，手气爆棚！整块归我啦！' : '哈哈，我手气背，完全服气！',
-      sound: oppWins ? 'coin_get' : 'coin_insert',
-      scoreDelta: 3,
-      nextStrikeCount: 0,
-      nextSlothFaking: false,
-    };
-  }
-  return {
-    playerGot: 0,
-    oppGot: 1,
-    oppMood: 'happy',
-    oppDisguised: false,
-    reactionLine: '真的给我啦，好人一生平安😀',
-    sound: 'coin_get',
-    scoreDelta: 2,
+  const allocation = getMatchAllocation(setup, choice, draw);
+  const { oppGot } = allocation;
+  const fed = oppGot >= setup.oppNeed;
+  const base = {
+    ...allocation,
+    oppDisguised: setup.disguised,
     nextStrikeCount: 0,
     nextSlothFaking: false,
   };
+
+  switch (setup.kind) {
+    case 'workhorse':
+      if (setup.oppBaked === 0) {
+        return {
+          ...base, oppMood: 'angry', sound: 'thump', scoreDelta: 1, nextStrikeCount: strikeCount,
+          reactionLine: choice === 'merit'
+            ? '炉子已经凉了。这轮我一块也没烤。'
+            : '桌上只剩一块，就算优先给我，我也吃不饱。',
+        };
+      }
+      if (choice === 'merit') {
+        return {
+          ...base, oppMood: 'happy', sound: 'coin_get', scoreDelta: 4,
+          reactionLine: '多烤就能多拿！下轮我继续烤一整炉。',
+        };
+      }
+      return {
+        ...base, oppMood: 'angry', sound: 'thump', scoreDelta: 2, nextStrikeCount: strikeCount + 1,
+        reactionLine: strikeCount === 0
+          ? `我烤了 ${setup.oppBaked} 块，但只按饭量拿 ${oppGot} 块。下轮我少烤一半！`
+          : '再多烤也只拿够吃的。下轮我关烤箱了！',
+      };
+    case 'fragile':
+      return {
+        ...base, oppMood: fed ? 'happy' : 'sad', sound: fed ? 'coin_get' : 'squeak', scoreDelta: fed ? 4 : 1,
+        reactionLine: fed
+          ? '谢谢你……今天总算没有饿着肚子了！'
+          : `我分到了 ${oppGot} 块，还差 ${setup.oppNeed - oppGot} 块才能吃饱。`,
+      };
+    case 'sloth':
+      if (choice === 'need') {
+        return {
+          ...base, oppMood: 'smug', sound: 'evil_laugh', scoreDelta: setup.disguised ? 1 : 2, nextSlothFaking: true,
+          reactionLine: setup.disguised
+            ? '嘿嘿～不用烤也能先领到够吃的蛋糕！'
+            : '原来可以优先领到够吃的蛋糕。下轮我贴个创可贴装病试试！',
+        };
+      }
+      return {
+        ...base, oppMood: fed ? 'neutral' : 'sad', sound: fed ? 'score_tick' : 'squeak', scoreDelta: fed ? 4 : 2,
+        reactionLine: fed
+          ? '烤了几块就拿几块，这轮我能吃饱。'
+          : '一块没烤就分不到啊？下轮我还是开烤箱吧……',
+      };
+    case 'optimizer':
+      return choice === 'merit'
+        ? {
+            ...base, oppMood: 'smug', sound: 'evil_laugh', scoreDelta: 2,
+            reactionLine: '我们烤得一样多。我把额外加分拿满了，按考核分就能拿走 3 块。',
+          }
+        : {
+            ...base, oppMood: 'neutral', sound: 'coin_get', scoreDelta: 3,
+            reactionLine: '按饭量我只拿两块，考核加分这轮用不上。',
+          };
+    case 'gambler':
+      return {
+        ...base, oppMood: fed ? 'happy' : 'neutral', sound: fed ? 'coin_get' : 'score_tick',
+        scoreDelta: choice === 'lottery' ? 3 : 2,
+        reactionLine: choice === 'gift'
+          ? '真的给我啦，谢谢你！'
+          : fed ? '我抽中了，整块归我啦！' : '我没抽中，整块归你。这回我服气！',
+      };
+  }
 }
 
 /* ================= 核心装置 2：25 人大圆圈三步演化引擎 ================= */
@@ -320,19 +251,29 @@ export const circlePresets: Record<'equal' | 'merit' | 'aid' | 'strict_aid' | 'b
   balance: { label: '真实社会', policy: { floor: 30, merit: 45, aid: 30, audit: 45, lottery: false } },
 };
 
+export function getCircleFunding(policy: CirclePolicy, hasAidRecipients = true) {
+  const floor = policy.floor / 100;
+  const aid = hasAidRecipients ? (1 - floor) * (policy.aid / 100) : 0;
+  const remainder = Math.max(0, 1 - floor - aid);
+  const lottery = policy.lottery ? remainder * 0.45 : 0;
+  return { floor, aid, merit: remainder - lottery, lottery };
+}
+
 export interface CircleAgent {
   seat: number;
   kind: MainSpecies;
   score: number;
+  share: number;
   fed: boolean;
   mood: PeepMood;
   disguised: boolean;
-  eliminated: boolean;
-  newborn: boolean;
 }
 
 export interface CircleStats {
   fakeCount: number;
+  fakeAttempts: number;
+  grossCake: number;
+  funding: ReturnType<typeof getCircleFunding> | null;
   rejectedFragile: number;
   adminLoss: number;
   fedCount: number;
@@ -358,12 +299,19 @@ function nextRand(seed: number) {
 
 const emptyStats = (): CircleStats => ({
   fakeCount: 0,
+  fakeAttempts: 0,
+  grossCake: 0,
+  funding: null,
   rejectedFragile: 0,
   adminLoss: 0,
-  fedCount: 25,
+  fedCount: 0,
   eliminatedKinds: [],
   winnerKinds: [],
 });
+
+function createCircleAgent(kind: MainSpecies, seat: number): CircleAgent {
+  return { seat, kind, score: 0, share: 0, fed: false, mood: 'neutral', disguised: false };
+}
 
 export function createCircle(
   counts: Record<MainSpecies, number> = { workhorse: 6, fragile: 5, sloth: 5, optimizer: 5, gambler: 4 },
@@ -375,22 +323,13 @@ export function createCircle(
   while (kinds.length < 25) kinds.push('workhorse');
   const trimmed = kinds.slice(0, 25);
 
-  const agents: CircleAgent[] = trimmed.map((kind, seat) => ({
-    seat,
-    kind,
-    score: 0,
-    fed: true,
-    mood: 'neutral',
-    disguised: false,
-    eliminated: false,
-    newborn: false,
-  }));
+  const agents = trimmed.map(createCircleAgent);
 
   return {
     generation: 0,
     phase: 'ready',
     agents,
-    cakeTotal: 25,
+    cakeTotal: 0,
     stats: emptyStats(),
     seed: 20261120,
   };
@@ -404,17 +343,17 @@ export function distributeCircle(state: CircleState, policy: CirclePolicy): Circ
     return r.value;
   };
 
-  const floorW = policy.floor / 100;
-  const aidW = (1 - floorW) * (policy.aid / 100);
+  const { floor: floorW, aid: aidW } = getCircleFunding(policy);
   const meritW = Math.max(0, 1 - floorW - aidW);
   const auditW = policy.audit / 100;
-  const easyAid = aidW >= 0.2 && auditW < 0.65;
+  // 审核强度只改变申领成功率和处理成本。
+  const generousAid = aidW >= 0.2;
   const pureEqual = floorW >= 0.78 && meritW < 0.15;
 
   const baked = state.agents.map((a) => {
     switch (a.kind) {
       case 'workhorse': {
-        const strike = pureEqual ? 0.32 : easyAid ? 0.52 : 1 + meritW * 0.55;
+        const strike = pureEqual ? 0.32 : generousAid ? 0.52 : 1 + meritW * 0.55;
         return 1.75 * strike;
       }
       case 'optimizer':
@@ -422,21 +361,22 @@ export function distributeCircle(state: CircleState, policy: CirclePolicy): Circ
       case 'fragile':
         return 0.35;
       case 'sloth':
-        return pureEqual || easyAid ? 0.1 : 0.75 * (0.7 + meritW * 0.5);
+        return pureEqual || generousAid ? 0.1 : 0.75 * (0.7 + meritW * 0.5);
       case 'gambler':
         return 0.85;
     }
   });
 
   const grossCake = baked.reduce((s, v) => s + v, 0);
-  const adminLoss = grossCake * aidW * (0.04 + 0.42 * auditW * auditW);
-  const netCake = Math.max(0, grossCake - adminLoss);
 
   let fakeCount = 0;
+  let fakeAttempts = 0;
+  let applicationCount = 0;
   let rejectedFragile = 0;
   const aidClaims = state.agents.map((a) => {
-    if (aidW <= 0.02) return { weight: 0, disguised: false };
+    if (aidW === 0) return { weight: 0, disguised: false };
     if (a.kind === 'fragile') {
+      applicationCount += 1;
       const rejected = rand() < 0.52 * auditW * auditW;
       if (rejected) rejectedFragile += 1;
       return { weight: rejected ? 0 : 1.2, disguised: false };
@@ -444,6 +384,8 @@ export function distributeCircle(state: CircleState, policy: CirclePolicy): Circ
     if (a.kind === 'sloth' && aidW >= 0.18) {
       const tries = rand() < 0.9;
       if (tries) {
+        applicationCount += 1;
+        fakeAttempts += 1;
         const passed = rand() > auditW * 0.92;
         if (passed) fakeCount += 1;
         return { weight: passed ? 1.15 : 0, disguised: true };
@@ -452,12 +394,14 @@ export function distributeCircle(state: CircleState, policy: CirclePolicy): Circ
     return { weight: 0, disguised: false };
   });
 
-  const floorPool = netCake * floorW;
-  const claimSum = aidClaims.reduce((s, c) => s + c.weight, 0);
-  const aidPool = claimSum > 0 ? netCake * aidW : 0;
-  const restPool = Math.max(0, netCake - floorPool - aidPool);
-  const lotteryPool = policy.lottery ? restPool * 0.45 : 0;
-  const meritPool = restPool - lotteryPool;
+  const adminLoss = applicationCount > 0 ? grossCake * aidW * (0.04 + 0.42 * auditW * auditW) : 0;
+  const netCake = grossCake - adminLoss;
+  const claimSum = aidClaims.reduce((s, claim) => s + claim.weight, 0);
+  const funding = getCircleFunding(policy, claimSum > 0);
+  const floorPool = netCake * funding.floor;
+  const aidPool = netCake * funding.aid;
+  const lotteryPool = netCake * funding.lottery;
+  const meritPool = netCake * funding.merit;
 
   const meritWeights = state.agents.map((a, i) => {
     const speedEdge = a.kind === 'optimizer' ? 1.85 : a.kind === 'workhorse' ? 1.25 : 0.85;
@@ -466,7 +410,7 @@ export function distributeCircle(state: CircleState, policy: CirclePolicy): Circ
   const meritSum = meritWeights.reduce((s, v) => s + v, 0) || 1;
 
   const shares = state.agents.map((_, i) => {
-    let s = floorPool / 25;
+    let s = floorPool / state.agents.length;
     if (claimSum > 0) s += (aidPool * aidClaims[i].weight) / claimSum;
     s += (meritPool * meritWeights[i]) / meritSum;
     return s;
@@ -474,7 +418,7 @@ export function distributeCircle(state: CircleState, policy: CirclePolicy): Circ
 
   if (lotteryPool > 0) {
     for (let t = 0; t < 3; t += 1) {
-      const idx = Math.floor(rand() * 25);
+      const idx = Math.floor(rand() * state.agents.length);
       shares[idx] += lotteryPool / 3;
     }
   }
@@ -495,19 +439,18 @@ export function distributeCircle(state: CircleState, policy: CirclePolicy): Circ
     const disguised = aidClaims[i].disguised;
     let mood: PeepMood = fed ? 'happy' : 'sad';
     if (disguised) mood = 'smug';
-    else if (a.kind === 'workhorse' && (pureEqual || easyAid)) mood = 'angry';
+    else if (a.kind === 'workhorse' && (pureEqual || generousAid)) mood = 'angry';
     else if (a.kind === 'optimizer' && got > 1.35) mood = 'smug';
 
-    const fitness = got / needs[a.kind] + (a.kind === 'workhorse' && (pureEqual || easyAid) ? -0.38 : 0);
+    const fitness = got / needs[a.kind] + (a.kind === 'workhorse' && (pureEqual || generousAid) ? -0.38 : 0);
 
     return {
       ...a,
       score: Math.round(fitness * 100) / 100,
+      share: got,
       fed,
       mood,
       disguised,
-      eliminated: false,
-      newborn: false,
     };
   });
 
@@ -519,6 +462,9 @@ export function distributeCircle(state: CircleState, policy: CirclePolicy): Circ
     stats: {
       ...state.stats,
       fakeCount,
+      fakeAttempts,
+      grossCake,
+      funding,
       rejectedFragile,
       adminLoss,
       fedCount,
@@ -527,63 +473,49 @@ export function distributeCircle(state: CircleState, policy: CirclePolicy): Circ
   };
 }
 
-export function eliminateCircle(state: CircleState): CircleState {
-  const ranked = [...state.agents].sort((a, b) => a.score - b.score || a.seat - b.seat);
-  const doomed = new Set(ranked.slice(0, 5).map((a) => a.seat));
-  const eliminatedKinds = ranked.slice(0, 5).map((a) => a.kind);
-
-  const nextAgents = state.agents.map((a) =>
-    doomed.has(a.seat) ? { ...a, eliminated: true, mood: 'dead' as PeepMood } : a,
-  );
-
-  return {
-    ...state,
-    phase: 'eliminated',
-    agents: nextAgents,
-    stats: {
-      ...state.stats,
-      eliminatedKinds,
-    },
-  };
+export function simulateEqualPair(first: MainSpecies, second: MainSpecies) {
+  const agents = [createCircleAgent(first, 0), createCircleAgent(second, 1)];
+  return distributeCircle({ ...createCircle(), agents }, circlePresets.equal.policy).agents;
 }
 
-export function reproduceCircle(state: CircleState): CircleState {
-  const alive = state.agents.filter((a) => !a.eliminated);
-  const winners = [...alive].sort((a, b) => b.score - a.score || a.seat - b.seat).slice(0, 5);
-  const winnerKinds = winners.map((w) => w.kind);
+export function rankSelection(scores: number[], seed: number, highestFirst = false) {
+  const positions = scores.map((score, index) => {
+    const draw = nextRand(seed);
+    seed = draw.seed;
+    return { score, index, tie: draw.value };
+  });
+  positions.sort((a, b) => (highestFirst ? b.score - a.score : a.score - b.score) || a.tie - b.tie);
+  return positions.map(({ index }) => index);
+}
 
-  const nextKinds: { kind: MainSpecies; newborn: boolean }[] = [];
-  for (const a of alive) nextKinds.push({ kind: a.kind, newborn: false });
-  for (const w of winners) nextKinds.push({ kind: w.kind, newborn: true });
-
-  const orderMap: Record<MainSpecies, number> = {
-    workhorse: 0,
-    fragile: 1,
-    sloth: 2,
-    optimizer: 3,
-    gambler: 4,
+export function eliminateCircle(state: CircleState) {
+  const indices = rankSelection(state.agents.map((a) => a.score), state.seed + state.generation).slice(0, 5);
+  const doomed = new Set(indices);
+  const next: CircleState = {
+    ...state,
+    phase: 'eliminated',
+    agents: state.agents.filter((_, index) => !doomed.has(index)),
+    stats: { ...state.stats, eliminatedKinds: indices.map((index) => state.agents[index].kind) },
   };
-  nextKinds.sort((a, b) => orderMap[a.kind] - orderMap[b.kind]);
+  return { next, indices };
+}
 
-  const nextAgents: CircleAgent[] = nextKinds.map((item, seat) => ({
-    seat,
-    kind: item.kind,
-    score: 0,
-    fed: true,
-    mood: item.newborn ? 'happy' : 'neutral',
-    disguised: false,
-    eliminated: false,
-    newborn: item.newborn,
-  }));
+export function reproduceCircle(state: CircleState) {
+  const indices = rankSelection(state.agents.map((a) => a.score), state.seed + state.generation, true).slice(0, 5);
+  const winners = new Set(indices);
+  const agents: CircleAgent[] = [];
+  for (const [index, agent] of state.agents.entries()) {
+    // 画布把新角色插在原型前面，计算状态沿用同一顺序。
+    if (winners.has(index)) agents.push(createCircleAgent(agent.kind, agents.length));
+    agents.push(createCircleAgent(agent.kind, agents.length));
+  }
 
-  return {
+  const next: CircleState = {
     ...state,
     generation: state.generation + 1,
     phase: 'ready',
-    agents: nextAgents,
-    stats: {
-      ...state.stats,
-      winnerKinds,
-    },
+    agents,
+    stats: { ...state.stats, winnerKinds: indices.map((index) => state.agents[index].kind) },
   };
+  return { next, indices };
 }

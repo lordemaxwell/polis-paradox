@@ -112,7 +112,7 @@ export function NumbersEndingScene({
         <>
           “明尼阿波利斯沃克艺术中心的儿童美术课堂” · WPA Federal Art Project, 1941
           <br />
-          美国国家档案馆藏（馆藏编号 196150 · Public Domain · 按展示比例裁剪）
+          美国国家档案馆藏（馆藏编号 196150 · Public Domain）
         </>
       }
       creditsHeadline={

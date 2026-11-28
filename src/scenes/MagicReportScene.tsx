@@ -71,7 +71,7 @@ export function MagicReportScene({ onFinish }: MagicReportSceneProps) {
       setCrisisClearedOnce(true);
       playSound('thump');
     } else {
-      playSound('coin_insert');
+      playSound('cutoff' in next ? 'tick' : 'toggle');
     }
   }
 

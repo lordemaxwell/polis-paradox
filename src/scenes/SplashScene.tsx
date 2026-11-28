@@ -1,26 +1,25 @@
 import { HandButton } from '../components/HandButton';
+import type { EpisodeMeta } from '../core/episodes';
 
 interface SplashSceneProps {
+  episode: EpisodeMeta;
   onStart: () => void;
 }
 
-/**
- * 100% 还原《信任的进化》原版 0_Slides_Intro.js 封面构图：
- * 四周为 SplashNetworkCanvas 的同心环动态漂浮小人连线网，中央只放紧凑雕塑性堆叠纯标题与开始按钮。
- */
-export function SplashScene({ onStart }: SplashSceneProps) {
+export function SplashScene({ episode, onStart }: SplashSceneProps) {
+  const { id, fullTitle, subtitleTag, englishTitle } = episode;
+  const titleClass = fullTitle.length > 5 ? 'splash-h1 splash-h1--long' : 'splash-h1';
+
   return (
     <div className="slide splash-slide">
       <div className="splash-center">
-        <h1 className="splash-h1">
-          <span className="splash-h1-top">公平</span>
-          <span className="splash-h1-bottom">的进化</span>
-        </h1>
-        <div className="splash-cta-wrap">
-          <HandButton variant="outline" size="lg" rays onClick={onStart}>
-            开始 →
-          </HandButton>
-        </div>
+        <h1 className={titleClass}>{fullTitle}</h1>
+        {(id === 'school' || id === 'efficiency') && (
+          <p className="splash-subtitle">{subtitleTag} · <span lang="en">{englishTitle}</span></p>
+        )}
+        <HandButton className="splash-start" rays onClick={onStart}>
+          开始 <span aria-hidden="true">→</span>
+        </HandButton>
       </div>
     </div>
   );

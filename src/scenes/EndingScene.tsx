@@ -106,14 +106,14 @@ export function EndingScene({
         </>,
       ]}
       pearlCta="所有人发现了…"
-      finaleLine="…一起把水管接通、也一起把彼此留下的美"
+      finaleLine="…一起把水管接通，也一起留下彼此的美"
       finaleImageSrc={finaleFairnessUrl}
       finaleImageAlt="尼泊尔梯田前的村庄公共供水台：清澈水流注入排成一列的大小各异彩色水桶，一名小男孩在旁安静守候"
       finaleCaption={
         <>
           “共同的水源（A Shared Water Source）” · 尼泊尔公共供水设施
           <br />
-          Dutch WASH Alliance, 2013 · CC BY 2.0, via Wikimedia Commons（按展示比例裁剪）
+          Dutch WASH Alliance, 2013 · CC BY 2.0, via Wikimedia Commons
         </>
       }
       creditsHeadline={

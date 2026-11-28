@@ -39,7 +39,10 @@ function ringMetrics(width: number, height: number) {
  * 同心椭圆漂浮小人 + 邻近灰线网 + 鼠标靠近时 200px 弹性排斥波纹！
  * 传 happy=true 时自动切换为 splash_peep.png 第 1 帧（原版终章微笑腮红小人 ^ ^）！
  */
-export function SplashNetworkCanvas({ happy = false }: { happy?: boolean }) {
+export function SplashNetworkCanvas({ happy = false, endingContentScale = 0 }: {
+  happy?: boolean;
+  endingContentScale?: number;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const happyRef = useRef(happy);
   happyRef.current = happy;
@@ -91,10 +94,12 @@ export function SplashNetworkCanvas({ happy = false }: { happy?: boolean }) {
       peeps = [];
       edges = [];
 
-      const wideOval = happyRef.current;
+      const isEnding = happyRef.current;
+      // 结语正文和照片随舞台缩放，较窄的窗口也要为它们留出同样的阅读空间。
+      const ringScale = isEnding ? Math.max(k, endingContentScale * 0.96) : k;
       const createRing = (xRadius: number, count: number) => {
-        const rx = xRadius * k;
-        const ry = rx * (wideOval ? 0.82 : 0.78);
+        const rx = xRadius * ringScale;
+        const ry = rx * (isEnding ? 0.82 : 0.78);
         const increment = TAU / count + 0.0001;
         for (let a0 = 0; a0 < TAU; a0 += increment) {
           const a = a0 - TAU / 4;
@@ -117,12 +122,12 @@ export function SplashNetworkCanvas({ happy = false }: { happy?: boolean }) {
         }
       };
 
-      if (wideOval) {
-        // 终章第 2/3 页：中央留出充裕纯白椭圆空区，文字与真实照片完全无需任何白底遮挡框！
-        createRing(405, 20);
-        createRing(520, 26);
-        createRing(635, 32);
-        createRing(750, 38);
+      if (isEnding) {
+        // 让内圈靠近结语文字与照片，外圈仍延伸到画面边缘。
+        createRing(370, 20);
+        createRing(495, 26);
+        createRing(620, 32);
+        createRing(745, 38);
         createRing(865, 44);
       } else {
         createRing(335, 18);
@@ -261,7 +266,7 @@ export function SplashNetworkCanvas({ happy = false }: { happy?: boolean }) {
       window.removeEventListener('resize', onResize);
       mq.removeEventListener('change', onMq);
     };
-  }, [happy]);
+  }, [happy, endingContentScale]);
 
   return <canvas ref={canvasRef} className="splash-network-canvas" aria-hidden="true" />;
 }

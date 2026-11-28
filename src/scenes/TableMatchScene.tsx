@@ -3,6 +3,7 @@ import { CakeSliceIcon } from '../components/CakePiece';
 import { HandButton } from '../components/HandButton';
 import { Peep, type PeepMood } from '../components/Peep';
 import {
+  getMatchAllocation,
   getOpponentSetup,
   resolveMatchRound,
   type MatchChoice,
@@ -56,6 +57,7 @@ export function TableMatchScene({ mode, onFinish }: TableMatchSceneProps) {
         playerBaked: 2,
         oppBaked: 2,
         oppNeed: 2,
+        oppMeritBonus: undefined,
         disguised: false,
         isCupcake: false,
       }
@@ -69,8 +71,7 @@ export function TableMatchScene({ mode, onFinish }: TableMatchSceneProps) {
 
     if (isWarmup) {
       const res: RoundOutcome = {
-        playerGot: 2,
-        oppGot: 2,
+        ...getMatchAllocation(setup, 'equal'),
         oppMood: 'happy',
         oppDisguised: false,
         reactionLine: '每人两块，完美！',
@@ -92,7 +93,7 @@ export function TableMatchScene({ mode, onFinish }: TableMatchSceneProps) {
     }
 
     const activeSetup = getOpponentSetup(oppIdx, roundIdx, strikeCount, slothFaking);
-    const res = resolveMatchRound(activeSetup, choice, strikeCount, slothFaking, turnSeq);
+    const res = resolveMatchRound(activeSetup, choice, strikeCount);
     const nextScore = score + res.scoreDelta;
 
     setTurnSeq((n) => n + 1);
@@ -216,6 +217,13 @@ export function TableMatchScene({ mode, onFinish }: TableMatchSceneProps) {
               ? '桌上只有 1 块切不开的小蛋糕'
               : `桌上共 ${tableCakes} 块（你烤 ${setup.playerBaked}，TA 烤 ${setup.oppBaked}）`}
           </p>
+          {!setup.isCupcake && !isWarmup && (
+            <p className="plate-meta">
+              {setup.oppMeritBonus
+                ? `考核每烤 1 块记 1 分，TA 另有 ${setup.oppMeritBonus} 分加分。`
+                : '按需要分时，先给 TA 够吃的份额，余下给你。'}
+            </p>
+          )}
         </div>
 
         {/* 右侧：对手（不剧透身份，气泡保留到下次操作） */}
@@ -267,7 +275,7 @@ export function TableMatchScene({ mode, onFinish }: TableMatchSceneProps) {
               size="lg"
               rays
               disabled={phase !== 'choose'}
-              onClick={() => handleChoose('care')}
+              onClick={() => handleChoose('equal')}
             >
               一人一半（2 : 2）
             </HandButton>
@@ -281,14 +289,14 @@ export function TableMatchScene({ mode, onFinish }: TableMatchSceneProps) {
               disabled={phase !== 'choose'}
               onClick={() => handleChoose('lottery')}
             >
-              抽签决定
+              抽签（各 50%）
             </HandButton>
             <HandButton
               variant="outline"
               size="lg"
               rays
               disabled={phase !== 'choose'}
-              onClick={() => handleChoose('care')}
+              onClick={() => handleChoose('gift')}
             >
               让给 TA
             </HandButton>
@@ -302,16 +310,16 @@ export function TableMatchScene({ mode, onFinish }: TableMatchSceneProps) {
               disabled={phase !== 'choose'}
               onClick={() => handleChoose('merit')}
             >
-              按功劳分
+              {setup.oppMeritBonus ? '按考核分' : '按功劳分'}
             </HandButton>
             <HandButton
               variant="outline"
               size="lg"
               rays
               disabled={phase !== 'choose'}
-              onClick={() => handleChoose('care')}
+              onClick={() => handleChoose('need')}
             >
-              平分托底
+              按需要分
             </HandButton>
           </>
         )}

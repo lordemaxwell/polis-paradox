@@ -19,7 +19,12 @@ function Name({ kind }: { kind: MainSpecies }) {
   return <b style={{ color: c.color }}>{c.name}</b>;
 }
 
-const FINAL_TOTALS = [16, 6, 25, 38, 24];
+const FINAL_TOTALS = allSpecies.map((_, index) =>
+  NUMBERS_MATCHES.reduce((total, match) =>
+    total + (match.aIdx === index ? match.scoreA : match.bIdx === index ? match.scoreB : 0), 0),
+);
+const TOP_SCORE = Math.max(...FINAL_TOTALS);
+const WINNERS = allSpecies.filter((_, index) => FINAL_TOTALS[index] === TOP_SCORE);
 
 export function NumbersPredictScene({ onPredict }: NumbersPredictSceneProps) {
   const tipPrefix = useId();
@@ -58,7 +63,7 @@ export function NumbersPredictScene({ onPredict }: NumbersPredictSceneProps) {
 
     canvasRef.current?.setHighlightPair([m.aIdx, m.bIdx]);
     canvasRef.current?.setAgentScores(nextTotals);
-    playSound('coin_insert');
+    playSound('score_tick', { step: idx });
   }
 
   function showWinner() {
@@ -106,7 +111,7 @@ export function NumbersPredictScene({ onPredict }: NumbersPredictSceneProps) {
                     className={`predict-choice-wrap ${isOpen ? 'predict-choice-wrap--open' : ''}`}
                     onMouseEnter={() => {
                       setHoveredKind(char.kind);
-                      playSound('coin_insert');
+                      playSound('hover');
                     }}
                     onMouseLeave={() => setHoveredKind((cur) => (cur === char.kind ? null : cur))}
                   >
@@ -169,7 +174,7 @@ export function NumbersPredictScene({ onPredict }: NumbersPredictSceneProps) {
               <Name kind={aKind} /> 对阵 <Name kind={bKind} />
             </p>
             <p className="match-card-score">
-              账面 KPI：
+              本场示例分
               <b style={{ color: numbersCharacterByKind[aKind].color }}>+{currentMatch.scoreA}</b>
               <span> vs </span>
               <b style={{ color: numbersCharacterByKind[bKind].color }}>+{currentMatch.scoreB}</b>
@@ -203,20 +208,15 @@ export function NumbersPredictScene({ onPredict }: NumbersPredictSceneProps) {
         {step === 'winner' && (
           <div className="tournament-beat" key="winner">
             <p className="tournament-lead">
-              冠军是…… <Name kind="optimizer" />（38 分断层第一）！
+              {WINNERS.length > 1 ? '并列最高分' : '最高分'}是{' '}
+              {WINNERS.map((kind) => numbersCharacterByKind[kind].name).join('、')}（{TOP_SCORE} 分）。
             </p>
             <p className="match-card-note">
-              {picked === 'optimizer' ? (
-                <>一针见血！只要考核认死数、不认真实口感，<Name kind="optimizer" /> 靠切碎面包屑就能一路屠榜。</>
-              ) : (
-                <>
-                  扎心吧？你押的 <Name kind={picked} /> 没能打过疯狂切碎充数的 <Name kind="optimizer" /> ——
-                  最老实干活的 <Name kind="workhorse" /> 只有 16 分，垫底的 <Name kind="fragile" /> 仅剩 6 分。
-                </>
-              )}
+              {WINNERS.includes(picked) ? '你选中了本场最高分的角色。' : <>你刚才选的是 <Name kind={picked} />。</>}
+              {' '}实干派共 {FINAL_TOTALS[0]} 分，小玻璃共 {FINAL_TOTALS[1]} 分。
             </p>
             <p className="match-card-note">
-              接下来更关键：如果全镇 25 人都按这套指标<b>淘汰垫底、模仿标兵</b>，几代之后镇子会变成什么样？
+              接下来更关键：如果全镇 25 人都按类似指标<b>淘汰垫底、模仿标兵</b>，几代之后镇子会变成什么样？
             </p>
             <div className="tournament-cta">
               <HandButton variant="outline" size="lg" wide rays onClick={() => onPredict(picked)}>

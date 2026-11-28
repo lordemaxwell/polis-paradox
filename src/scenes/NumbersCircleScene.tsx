@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { HandButton } from '../components/HandButton';
 import { TournamentCanvas, type TournamentCanvasHandle } from '../components/TournamentCanvas';
-import { allSpecies, type MainSpecies } from '../core/gameData';
+import { allSpecies, rankSelection, type MainSpecies } from '../core/gameData';
 import {
   NUMBERS_DEFAULT_COUNTS,
   createNumbersCircle,
@@ -32,9 +32,8 @@ function Name({ kind }: { kind: MainSpecies }) {
   );
 }
 
-function toDisplayScore(kpi: number) {
-  return Math.max(1, Math.round(kpi * 16));
-}
+const MAX_ALIGNED_GAP = 10;
+const statusScore = (agent: NumbersAgent) => agent.passed ? 2 : agent.included ? 1 : 0;
 
 function countsToKinds(counts: Record<MainSpecies, number>): MainSpecies[] {
   const arr: MainSpecies[] = [];
@@ -45,6 +44,13 @@ function countsToKinds(counts: Record<MainSpecies, number>): MainSpecies[] {
   return arr.slice(0, 25);
 }
 
+const introductions: Record<NumbersCircleMode, string> = {
+  count: '数量指标占主导。看看账面分、真实口感和留下来的角色怎样变化。',
+  cutoff: '达标线为 0.85 分。画布上 2 表示达标、1 表示未达标、0 表示未纳入。退出与补位都按档分，同档抽签。',
+  overmeasure: '调高填表负担。看看报表分数和行政耗损分别怎么变。',
+  sandbox: '调节四项设置，试着缩小账面指标与真实质量的差距，并让实干派与小玻璃留下来。',
+};
+
 function getNarration(
   mode: NumbersCircleMode,
   circle: NumbersCircleState,
@@ -52,127 +58,35 @@ function getNarration(
   liveCounts: Record<MainSpecies, number>,
 ): ReactNode {
   const { generation, phase, stats } = circle;
-
-  if (mode === 'count') {
-    if (generation === 0 && phase === 'ready') {
-      return prediction ? (
-        <>
-          现在把 25 位居民放进大圆圈，实行<b>「唯数量论」</b>（只数个数、直接决定淘汰与复制）。点第一步看看：
-        </>
-      ) : (
-        <>
-          25 人围成一圈，实行<b>「唯数量论」</b>：只数交上来的蛋糕个数。按三步看看会发生什么：
-        </>
-      );
-    }
-    if (generation === 0 && phase === 'evaluated') {
-      return (
-        <>
-          看账面分数：<Name kind="optimizer" /> 把饼切碎冲上榜首，而老实烤大蛋糕的 <Name kind="workhorse" /> 和 <Name kind="fragile" /> 反而排在最底！
-        </>
-      );
-    }
-    if (generation === 0 && phase === 'eliminated') {
-      return (
-        <>
-          最先被指标淘汰的，居然是认真烤真蛋糕的人。接下来，榜首的做法将被新人复制……
-        </>
-      );
-    }
-    if (generation >= 2 || liveCounts.optimizer >= 14) {
-      return (
-        <>
-          看两条进度条！全镇<b>账面 KPI 暴涨到 {stats.kpiIndex}%</b>，可<b>真实美味跌到了 {stats.realQuality}%</b>——这就是<b>古德哈特定律</b>：当指标变成目标，它就不再是好指标。
-        </>
-      );
-    }
-    return (
-      <>
-        第 {generation} 代，<Name kind="optimizer" /> 正在迅速占领圆圈，报表越写越喜庆，真能吃的蛋糕却越来越少……
-      </>
-    );
-  }
-
-  if (mode === 'cutoff') {
-    if (generation === 0 && phase === 'ready') {
-      return (
-        <>
-          换把尺子：不比谁切得碎，只考核全镇的<b>「及格达标率」</b>——达标就安全，不达标就移出统计！试试第一步：
-        </>
-      );
-    }
-    if (phase === 'evaluated' && stats.excludedCount > 0) {
-      return (
-        <>
-          看！<b>{stats.excludedCount}</b> 个离及格线差一点的 <Name kind="fragile" /> 被一刀切判 0 分，而精准压线摸鱼的 <Name kind="sloth" /> 贴着「达标」纸条稳坐钓鱼台！
-        </>
-      );
-    }
-    if (generation >= 2 || liveCounts.fragile === 0) {
-      return (
-        <>
-          报表上的达标率飙到了 <b>{stats.passRate}%</b>！代价是所有 <Name kind="fragile" /> 从统计表上彻底消失，而压线躺平的 <Name kind="sloth" /> 正在蔓延。
-        </>
-      );
-    }
-    return (
-      <>
-        为了把「达标率」拉高，系统先把离门槛最近的 <Name kind="fragile" /> 踢出了分母……
-      </>
-    );
-  }
-
-  if (mode === 'overmeasure') {
-    if (generation === 0 && phase === 'ready') {
-      return (
-        <>
-          一个指标有漏洞？那就<b>考核拉满</b>：加设十项细则、天天填表迎检！点第一步看看会发生什么：
-        </>
-      );
-    }
-    if (phase === 'evaluated') {
-      return (
-        <>
-          光填表迎检就吃掉了全镇 <b>{stats.paperworkLossPct}%</b> 的真实产出！<Name kind="workhorse" /> 累死在写材料上，笑到最后的竟然还是最会背细则的 <Name kind="optimizer" />！
-        </>
-      );
-    }
-    if (generation >= 1) {
-      return (
-        <>
-          指标越繁琐，真正埋头干活的人越吃亏，系统反而筛选出了一屋子擅长应付考核的 <Name kind="optimizer" />。
-        </>
-      );
-    }
-    return (
-      <>
-        看看严密考核网下，谁先被繁琐表格拖垮……
-      </>
-    );
-  }
-
-  // sandbox
   if (generation === 0 && phase === 'ready') {
     return (
       <>
-        进入<b>「指标实验室」</b>：自由调节下面四个滑块，试着让<b>账面指标</b>和<b>真实美味</b>重新对齐，并让实干派与小玻璃一起活下来！
+        {mode === 'count' && prediction && <>刚才你选的是 <Name kind={prediction} />。 </>}
+        {introductions[mode]}
       </>
     );
   }
-  const aligned =
-    stats.realQuality >= 98 && liveCounts.workhorse >= 5 && liveCounts.fragile >= 3;
-  if (aligned) {
+  if (phase === 'evaluated') {
     return (
       <>
-        漂亮！把数字当「体检表」而非「生死棒」时，<b>真实质量高达 {stats.realQuality}%</b>，<Name kind="workhorse" /> 和 <Name kind="fragile" /> 稳稳留了下来！
+        {stats.passRate === null ? '本轮无人纳入达标统计。' : `本轮纳入者的达标率为 ${stats.passRate}%。`}
+        {' '}排除 {stats.excludedCount} 人，填表耗损 {stats.paperworkLossPct}%。
+        {stats.stakes === 0 && ' 本轮考核与去留解绑，所有人都会留下。'}
       </>
     );
   }
-  const topKind = allSpecies.reduce((a, b) => (liveCounts[a] >= liveCounts[b] ? a : b));
+  if (phase === 'eliminated') {
+    return stats.stakes === 0
+      ? '本轮无人退出，也没有补位名额。'
+      : `本轮有 ${25 - circle.agents.length} 人退出。接下来按${mode === 'cutoff' ? '达标档次' : '考核分'}在留下的人里选补位原型。`;
+  }
+
+  const aligned = Math.abs(stats.kpiIndex - stats.realQuality) <= MAX_ALIGNED_GAP &&
+    stats.realQuality >= 98 && liveCounts.workhorse >= 5 && liveCounts.fragile >= 3;
   return (
     <>
-      第 <b>{generation}</b> 代：账面 KPI <b>{stats.kpiIndex}%</b> vs 真实质量{' '}
-      <b>{stats.realQuality}%</b>，目前占上风的是 <Name kind={topKind} />（{liveCounts[topKind]}/25 人）。
+      已完成 <b>{generation}</b> 代。上轮账面 {stats.kpiIndex}%，实际质量 {stats.realQuality}%。
+      {mode === 'sandbox' && aligned && <> 两项指标相差不超过 {MAX_ALIGNED_GAP} 个百分点，实干派与小玻璃也都留了下来。</>}
     </>
   );
 }
@@ -213,7 +127,7 @@ export function NumbersCircleScene({ mode, prediction, onContinue }: NumbersCirc
       const next = evaluateNumbersCircle(circle, policy);
       canvasRef.current.playSweep(
         {
-          scores: next.agents.map((a) => toDisplayScore(a.kpiScore)),
+          scores: next.agents.map((a) => mode === 'cutoff' ? statusScore(a) : a.kpiScore),
           moods: next.agents.map((a) => a.mood),
           disguised: next.agents.map((a) => a.disguised),
         },
@@ -230,59 +144,38 @@ export function NumbersCircleScene({ mode, prediction, onContinue }: NumbersCirc
       return;
     }
 
-    if (circle.phase === 'evaluated') {
-      setBusy(true);
-      const ranked = circle.agents
-        .map((a, idx) => ({ idx, score: a.kpiScore, kind: a.kind }))
-        .sort((a, b) => a.score - b.score || a.idx - b.idx);
-      const doomed = ranked.slice(0, 5);
-      const doomedSet = new Set(doomed.map((d) => d.idx));
+    const removing = circle.phase === 'evaluated';
+    const scores = circle.agents.map((agent) => mode === 'cutoff' ? statusScore(agent) : agent.kpiScore);
+    const indices = circle.stats.stakes > 0
+      ? rankSelection(scores, circle.seed + circle.generation, !removing).slice(0, 5)
+      : [];
+    setBusy(true);
 
-      canvasRef.current.eliminateIndices(
-        doomed.map((d) => d.idx),
-        autoFast,
-        () => {
-          setCircle((prev) => ({
-            ...prev,
-            phase: 'eliminated',
-            agents: prev.agents.filter((_, i) => !doomedSet.has(i)),
-          }));
-          setBusy(false);
-        },
-      );
-      return;
-    }
-
-    if (circle.phase === 'eliminated') {
-      setBusy(true);
-      const ranked = circle.agents
-        .map((a, idx) => ({ idx, score: a.kpiScore, kind: a.kind }))
-        .sort((a, b) => b.score - a.score || a.idx - b.idx);
-      const winners = ranked.slice(0, 5);
-
-      canvasRef.current.reproduceWinners(
-        winners.map((w) => w.idx),
-        autoFast,
-        (nextKinds) => {
-          setCircle((prev) => {
-            const nextAgents: NumbersAgent[] = nextKinds.map((kind, seat) => ({
-              seat,
-              kind,
-              kpiScore: 0,
-              realValue: 1,
-              mood: 'neutral',
-              disguised: false,
-            }));
-            return {
-              ...prev,
-              generation: prev.generation + 1,
-              phase: 'ready',
-              agents: nextAgents,
-            };
-          });
-          setBusy(false);
-        },
-      );
+    if (removing) {
+      const removed = new Set(indices);
+      canvasRef.current.eliminateIndices(indices, autoFast, () => {
+        setCircle({
+          ...circle,
+          phase: 'eliminated',
+          agents: circle.agents.filter((_, index) => !removed.has(index)),
+        });
+        setBusy(false);
+      });
+    } else {
+      canvasRef.current.reproduceWinners(indices, autoFast, (nextKinds) => {
+        const nextAgents: NumbersAgent[] = nextKinds.map((kind, seat) => ({
+          seat,
+          kind,
+          kpiScore: 0,
+          realValue: 1,
+          included: true,
+          passed: false,
+          mood: 'neutral',
+          disguised: false,
+        }));
+        setCircle({ ...circle, agents: nextAgents, generation: circle.generation + 1, phase: 'ready' });
+        setBusy(false);
+      });
     }
   }
 
@@ -351,13 +244,14 @@ export function NumbersCircleScene({ mode, prediction, onContinue }: NumbersCirc
           ? '进入指标实验室 →'
           : '看看这背后的道理 →';
 
-  const kpiWidth = Math.min(100, Math.round((circle.stats.kpiIndex / 180) * 100));
-  const realWidth = Math.min(100, Math.round((circle.stats.realQuality / 140) * 100));
-  const diverged = circle.stats.kpiIndex - circle.stats.realQuality >= 35;
+  const axisMax = Math.max(200, Math.ceil(Math.max(circle.stats.kpiIndex, circle.stats.realQuality) / 50) * 50);
+  const kpiWidth = (circle.stats.kpiIndex / axisMax) * 100;
+  const realWidth = (circle.stats.realQuality / axisMax) * 100;
+  const diverged = Math.abs(circle.stats.kpiIndex - circle.stats.realQuality) > MAX_ALIGNED_GAP;
 
   const sliderDefs: { key: keyof NumbersPolicy; label: string }[] = [
     { key: 'metricWeight', label: '单一硬指标权重' },
-    { key: 'stakes', label: '高利害赏罚挂钩' },
+    { key: 'stakes', label: '赏罚挂钩（0% 不淘汰）' },
     { key: 'exclusion', label: '允许优化分母' },
     { key: 'auditBurden', label: '填表监控负担' },
   ];
@@ -373,9 +267,11 @@ export function NumbersCircleScene({ mode, prediction, onContinue }: NumbersCirc
         />
 
         <div className="ring-meta-bar">
-          <span>第 {circle.generation} 代</span>
+          <span>已完成 {circle.generation} 代</span>
           <span>·</span>
-          <span>宣称达标率 {circle.stats.passRate}%</span>
+          <span>{circle.stats.passRate === null
+            ? (circle.phase === 'ready' && circle.generation === 0 ? '等待首轮考核' : '无纳入对象')
+            : `${circle.phase === 'ready' ? '上轮' : '本轮'}达标率 ${circle.stats.passRate}%`}</span>
           {circle.stats.paperworkLossPct >= 15 && (
             <>
               <span>·</span>
@@ -393,7 +289,7 @@ export function NumbersCircleScene({ mode, prediction, onContinue }: NumbersCirc
               style={{ color: c.color }}
               onMouseEnter={() => {
                 setHoveredKind(c.kind);
-                playSound('coin_insert');
+                playSound('hover');
               }}
               onMouseLeave={() => setHoveredKind((cur) => (cur === c.kind ? null : cur))}
             >
@@ -533,7 +429,7 @@ export function NumbersCircleScene({ mode, prediction, onContinue }: NumbersCirc
               disabled={circle.phase !== 'evaluated' || busy || autoStepsLeft > 0}
               onClick={() => triggerStep('evaluated')}
             >
-              2) 淘汰账面垫底的五个
+              2) {mode === 'cutoff' ? '按达标档次退出' : '按考核分退出'}
             </HandButton>
             <HandButton
               variant="step"
@@ -541,7 +437,7 @@ export function NumbersCircleScene({ mode, prediction, onContinue }: NumbersCirc
               disabled={circle.phase !== 'eliminated' || busy || autoStepsLeft > 0}
               onClick={() => triggerStep('eliminated')}
             >
-              3) 复制账面榜首的五个
+              3) 选出五位补位原型
             </HandButton>
 
             <div className="circle-sub-btns">

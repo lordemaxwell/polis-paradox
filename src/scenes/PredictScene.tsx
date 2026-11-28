@@ -2,34 +2,23 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { HandButton } from '../components/HandButton';
 import { HatIcon } from '../components/Peep';
 import { TournamentCanvas, type TournamentCanvasHandle } from '../components/TournamentCanvas';
-import { allSpecies, characterByKind, characterReveals, type MainSpecies } from '../core/gameData';
+import { allSpecies, characterByKind, characterReveals, simulateEqualPair, type MainSpecies } from '../core/gameData';
 import { playSound } from '../core/sound';
 
 interface PredictSceneProps {
   onPredict: (pick: MainSpecies) => void;
 }
 
-interface PairMatch {
-  aIdx: number;
-  bIdx: number;
-  scoreA: number;
-  scoreB: number;
-  note: string;
-}
+const MATCHES = allSpecies.flatMap((first, aIdx) =>
+  allSpecies.slice(aIdx + 1).map((second, offset) => {
+    const [a, b] = simulateEqualPair(first, second);
+    return { aIdx, bIdx: aIdx + offset + 1, share: a.share, scoreA: a.score, scoreB: b.score };
+  }),
+);
 
-// 5 人两两循环赛（共 10 场，按「人人平分」规则结算，与原版 3_Slides_Tournament.js 完全一致的节奏）
-const MATCHES: PairMatch[] = [
-  { aIdx: 0, bIdx: 1, scoreA: 5, scoreB: 8, note: '烤饼狂魔辛苦烤出大半蛋糕却被平分，小玻璃倒是难得吃饱了。' },
-  { aIdx: 0, bIdx: 2, scoreA: 2, scoreB: 9, note: '烤饼狂魔一怒之下关了烤箱，摆烂侠照样白吃了好几块！' },
-  { aIdx: 0, bIdx: 3, scoreA: 5, scoreB: 6, note: '规则精没钻到太大空子，烤饼狂魔却依旧觉得自己吃亏。' },
-  { aIdx: 0, bIdx: 4, scoreA: 5, scoreB: 6, note: '碰运气随和地平分完事，烤饼狂魔越烤越憋屈。' },
-  { aIdx: 1, bIdx: 2, scoreA: 3, scoreB: 7, note: '一个烤不动、一个不想烤，桌上没剩几块，摆烂侠照样净赚。' },
-  { aIdx: 1, bIdx: 3, scoreA: 5, scoreB: 6, note: '规则精精准踩着最低产出线分走一半，小玻璃勉强垫了肚子。' },
-  { aIdx: 1, bIdx: 4, scoreA: 6, scoreB: 6, note: '难得一团和气，两人平平安安把蛋糕分完了。' },
-  { aIdx: 2, bIdx: 3, scoreA: 8, scoreB: 5, note: '两个聪明人凑一块儿，结果比谁更偷懒——摆烂侠技高一筹！' },
-  { aIdx: 2, bIdx: 4, scoreA: 9, scoreB: 4, note: '碰运气认赌服输照样平分，摆烂侠躺着笑得合不拢嘴。' },
-  { aIdx: 3, bIdx: 4, scoreA: 7, scoreB: 5, note: '规则精把每块蛋糕算得明明白白，稳稳小胜一筹。' },
-];
+function addScore(total: number | null, score: number) {
+  return Math.round(((total ?? 0) + score) * 100) / 100;
+}
 
 function Name({ kind }: { kind: MainSpecies }) {
   const c = characterByKind[kind];
@@ -68,8 +57,8 @@ export function PredictScene({ onPredict }: PredictSceneProps) {
   function runMatch(idx: number, currentTotals: (number | null)[]) {
     const m = MATCHES[idx];
     const nextTotals = [...currentTotals];
-    nextTotals[m.aIdx] = (nextTotals[m.aIdx] ?? 0) + m.scoreA;
-    nextTotals[m.bIdx] = (nextTotals[m.bIdx] ?? 0) + m.scoreB;
+    nextTotals[m.aIdx] = addScore(nextTotals[m.aIdx], m.scoreA);
+    nextTotals[m.bIdx] = addScore(nextTotals[m.bIdx], m.scoreB);
 
     setMatchIdx(idx);
     setTotals(nextTotals);
@@ -77,7 +66,7 @@ export function PredictScene({ onPredict }: PredictSceneProps) {
 
     canvasRef.current?.setHighlightPair([m.aIdx, m.bIdx]);
     canvasRef.current?.setAgentScores(nextTotals);
-    playSound('coin_insert');
+    playSound('score_tick', { step: idx });
   }
 
   function showWinner() {
@@ -89,6 +78,8 @@ export function PredictScene({ onPredict }: PredictSceneProps) {
   const currentMatch = MATCHES[matchIdx];
   const aKind = allSpecies[currentMatch.aIdx];
   const bKind = allSpecies[currentMatch.bIdx];
+  const bestScore = Math.max(...totals.filter((score): score is number => score !== null));
+  const winners = allSpecies.filter((_, index) => totals[index] === bestScore);
 
   return (
     <div className="slide tournament-slide">
@@ -125,7 +116,7 @@ export function PredictScene({ onPredict }: PredictSceneProps) {
                     className={`predict-choice-wrap ${isOpen ? 'predict-choice-wrap--open' : ''}`}
                     onMouseEnter={() => {
                       setHoveredKind(char.kind);
-                      playSound('coin_insert');
+                      playSound('hover');
                     }}
                     onMouseLeave={() => setHoveredKind((cur) => (cur === char.kind ? null : cur))}
                   >
@@ -166,7 +157,7 @@ export function PredictScene({ onPredict }: PredictSceneProps) {
             <p className="tournament-lead">
               好，你押的是 <Name kind={picked} />！
               <br />
-              让我们一场一场看看，这五种人两两坐到一桌分蛋糕，会发生什么。
+              每场两人各拿一半。留存分等于分到量除以饭量，罢工状态另扣 0.38 分。
             </p>
             <div className="tournament-cta">
               <HandButton
@@ -188,12 +179,14 @@ export function PredictScene({ onPredict }: PredictSceneProps) {
               <Name kind={aKind} /> 对阵 <Name kind={bKind} />
             </p>
             <p className="match-card-score">
-              本场得分：
-              <b style={{ color: characterByKind[aKind].color }}>+{currentMatch.scoreA}</b>
+              本场留存分
+              <b style={{ color: characterByKind[aKind].color }}>{currentMatch.scoreA}</b>
               <span> vs </span>
-              <b style={{ color: characterByKind[bKind].color }}>+{currentMatch.scoreB}</b>
+              <b style={{ color: characterByKind[bKind].color }}>{currentMatch.scoreB}</b>
             </p>
-            <p className="match-card-note">{currentMatch.note}</p>
+            <p className="match-card-note">
+              双方各分到 {currentMatch.share.toLocaleString('zh-CN', { maximumFractionDigits: 3 })} 份蛋糕。
+            </p>
 
             <div className="tournament-cta">
               {matchIdx + 1 < MATCHES.length ? (
@@ -218,20 +211,15 @@ export function PredictScene({ onPredict }: PredictSceneProps) {
         {step === 'winner' && (
           <div className="tournament-beat" key="winner">
             <p className="tournament-lead">
-              冠军是…… <Name kind="sloth" />（33 分）！
+              {winners.length > 1 ? '并列最高分' : '最高分'}是{' '}
+              {winners.map((kind) => characterByKind[kind].name).join('、')}（{bestScore} 分）。
             </p>
             <p className="match-card-note">
-              {picked === 'sloth' ? (
-                <>被你猜中了！在「人人平分」下，不干活也能拿一半，别人越拼命他赚得越轻松。</>
-              ) : (
-                <>
-                  没想到吧？你选的 <Name kind={picked} /> 没能赢过 <Name kind="sloth" /> ——
-                  而干活最多的 <Name kind="workhorse" /> 反而排了倒数第一（17 分）。
-                </>
-              )}
+              {winners.includes(picked) ? '被你猜中了！' : <>你刚才选的是 <Name kind={picked} />。</>}
+              {' '}每场分到的量一样，饭量和罢工状态会让留存分不同。
             </p>
             <p className="match-card-note">
-              不过，如果这只是单次比赛，那还不算完。如果让获胜的做法被更多人模仿、吃亏的人慢慢退出……
+              接下来把五种角色放进同一个 25 人圆圈，看看反复分配和补位会怎样改变人数。
             </p>
             <div className="tournament-cta">
               <HandButton variant="outline" size="lg" wide rays onClick={() => onPredict(picked)}>

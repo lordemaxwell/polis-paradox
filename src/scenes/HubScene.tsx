@@ -1,6 +1,6 @@
 import { HandButton } from '../components/HandButton';
 import { Peep } from '../components/Peep';
-import { EPISODES, UPCOMING_THEMES, type EpisodeId } from '../core/episodes';
+import { EPISODES, FAVICONS, UPCOMING_THEMES, type EpisodeId } from '../core/episodes';
 
 interface HubSceneProps {
   onSelectEpisode: (id: EpisodeId) => void;
@@ -8,12 +8,13 @@ interface HubSceneProps {
 
 /**
  * 「政策悖论」系列合集大厅：
- * 支持三篇并列展示（01 公平的进化 / 02-A 数字的进化·蛋糕镇 / 02-B 数字怎么说话·小镇学堂），
- * 方便直接对比试玩不同机制版本。
+ * 支持四篇紧凑 2×2 并列展示（公平的进化 / 数字的进化·蛋糕镇 / 数字怎么说话·小镇学堂 / 谁的效率·清溪镇），
+ * 在 960×540 舞台内保持舒展平衡。
  */
 export function HubScene({ onSelectEpisode }: HubSceneProps) {
+  const isFour = EPISODES.length >= 4;
   return (
-    <div className="slide hub-slide">
+    <div className={`slide hub-slide ${isFour ? 'hub-slide--4' : ''}`}>
       <header className="hub-header">
         <p className="hub-eyebrow">POLICY PARADOX · 可交互社会实验合集</p>
         <h1 className="hub-title">政策悖论</h1>
@@ -22,13 +23,20 @@ export function HubScene({ onSelectEpisode }: HubSceneProps) {
         </p>
       </header>
 
-      <ul className="hub-grid hub-grid--3" role="list" aria-label="可体验主题篇章">
+      <ul className={`hub-grid ${isFour ? 'hub-grid--4' : 'hub-grid--3'}`} role="list" aria-label="可体验主题篇章">
         {EPISODES.map((ep) => (
           <li key={ep.id} className="hub-item">
-            <article className="hub-card hub-card--compact">
+            <article className={`hub-card hub-card--compact ${isFour ? 'hub-card--quad' : ''}`}>
               <div className="hub-card-top">
-                <span className="hub-order" style={{ color: ep.accent }}>
-                  {ep.order} · {ep.chapterTag}
+                <span className="hub-chapter-tag" style={{ color: ep.accent }}>
+                  <img
+                    className="hub-chapter-icon"
+                    src={FAVICONS[ep.id].href}
+                    alt=""
+                    width={22}
+                    height={22}
+                  />
+                  <span>{ep.chapterTag}</span>
                 </span>
                 {ep.isNew && <span className="hub-new-pill">新版</span>}
               </div>
@@ -37,18 +45,23 @@ export function HubScene({ onSelectEpisode }: HubSceneProps) {
                 <div className="hub-peeps" aria-hidden="true">
                   {ep.id === 'fairness' ? (
                     <>
-                      <Peep kind="workhorse" facing="right" mood="happy" size={48} />
-                      <Peep kind="fragile" facing="left" mood="neutral" size={48} />
+                      <Peep kind="workhorse" facing="right" mood="happy" size={isFour ? 42 : 48} />
+                      <Peep kind="fragile" facing="left" mood="neutral" size={isFour ? 42 : 48} />
                     </>
                   ) : ep.id === 'numbers' ? (
                     <>
-                      <Peep kind="optimizer" facing="right" mood="smug" size={48} />
-                      <Peep kind="sloth" facing="left" mood="happy" disguised size={48} />
+                      <Peep kind="optimizer" facing="right" mood="smug" size={isFour ? 42 : 48} />
+                      <Peep kind="sloth" facing="left" mood="happy" disguised size={isFour ? 42 : 48} />
+                    </>
+                  ) : ep.id === 'school' ? (
+                    <>
+                      <Peep kind="fragile" facing="right" mood="happy" size={isFour ? 42 : 48} />
+                      <Peep kind="gambler" facing="left" mood="neutral" size={isFour ? 42 : 48} />
                     </>
                   ) : (
                     <>
-                      <Peep kind="fragile" facing="right" mood="happy" size={48} />
-                      <Peep kind="gambler" facing="left" mood="neutral" size={48} />
+                      <Peep kind="workhorse" facing="right" mood="neutral" size={isFour ? 42 : 48} />
+                      <Peep kind="optimizer" facing="left" mood="smug" size={isFour ? 42 : 48} />
                     </>
                   )}
                 </div>

@@ -50,7 +50,7 @@ export function TrilogyScene({ variant = 'fairness', onContinue }: TrilogySceneP
           <p>
             {isNumbers
               ? '按当前考核指标给 25 个人打分，记录谁的账面 KPI 最高、谁垫底。'
-              : '按当前规则分一轮蛋糕，记录谁吃得最滋润、谁最吃亏。'}
+              : '留存分＝分到量÷饭量。处于罢工状态的角色另扣 0.38 分。'}
           </p>
         </div>
 
@@ -75,7 +75,7 @@ export function TrilogyScene({ variant = 'fairness', onContinue }: TrilogySceneP
           <p>
             {isNumbers
               ? '末位淘汰账面分数最低的五个。（即使他们烤的蛋糕最香）'
-              : '去掉最吃亏、最挨饿的五个。（如果分数一样就随机取五个）'}
+              : '每代留存分最低的五人退出。同分时抽签。即使大家都吃饱，这一步也会执行。'}
           </p>
         </div>
 
@@ -90,7 +90,7 @@ export function TrilogyScene({ variant = 'fairness', onContinue }: TrilogySceneP
           <p>
             {isNumbers
               ? '把账面得分最高五个人的做法，当成“先进经验”复制给新人。'
-              : '把活得最舒服的五个的做法，复制给新来的五个人。'}
+              : '留下的人中，留存分最高的五人各补一位同类。同分时抽签。'}
           </p>
         </div>
       </div>

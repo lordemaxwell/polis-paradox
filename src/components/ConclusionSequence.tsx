@@ -72,7 +72,7 @@ export function ConclusionSequence({
 
   function goStage(next: ConclusionStage) {
     setStage(next);
-    playSound(next === 'credits' ? 'coin_get' : 'page');
+    playSound(next === 'credits' ? 'resolve' : 'page');
   }
 
   if (stage === 'lessons') {

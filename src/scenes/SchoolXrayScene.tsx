@@ -92,7 +92,7 @@ export function SchoolXrayScene({ onFinish }: SchoolXraySceneProps) {
       setFound((prev) => [...prev, h.id]);
       playSound('whoosh');
     } else {
-      playSound('coin_insert');
+      playSound('click');
     }
   }
 

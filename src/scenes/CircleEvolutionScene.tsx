@@ -8,7 +8,9 @@ import {
   circlePresets,
   createCircle,
   distributeCircle,
-  type CircleAgent,
+  eliminateCircle,
+  getCircleFunding,
+  reproduceCircle,
   type CirclePolicy,
   type CircleState,
   type MainSpecies,
@@ -40,9 +42,7 @@ function Name({ kind }: { kind: MainSpecies }) {
   );
 }
 
-function toDisplayScore(rawScore: number) {
-  return Math.max(1, Math.round(rawScore * 15));
-}
+const formatAmount = (value: number) => value.toLocaleString('zh-CN', { maximumFractionDigits: 2 });
 
 function countsToKinds(counts: Record<MainSpecies, number>): MainSpecies[] {
   const arr: MainSpecies[] = [];
@@ -53,6 +53,14 @@ function countsToKinds(counts: Record<MainSpecies, number>): MainSpecies[] {
   return arr.slice(0, 25);
 }
 
+const introductions: Record<CircleMode, string> = {
+  equal: '每个人分到一样多。看看不同的饭量和劳动反应会怎样影响留存。',
+  merit: '把净蛋糕按考核权重分配。产量越高权重越大，部分角色还有额外的指标优势。',
+  aid: '先划出均分份额，再从余量里发补贴。看看谁最后领到了补贴。',
+  strict_aid: '沿用上一节的分配规则，只提高审核强度。看看冒领、误拒和行政成本如何变化。',
+  sandbox: '设置分配规则和开局人数，观察每一代的产出、分配和人员变化。',
+};
+
 function getNarration(
   mode: CircleMode,
   circle: CircleState,
@@ -61,180 +69,51 @@ function getNarration(
 ): ReactNode {
   const { generation, phase, stats, cakeTotal } = circle;
 
-  if (mode === 'equal') {
-    if (generation === 0 && phase === 'ready') {
-      return prediction ? (
-        <>
-          刚才单次循环赛是 <Name kind="sloth" /> 赢了。现在把 25 个人放进同一圈实行<b>「人人平分」</b>，按三部曲让它一代代进化试试：
-        </>
-      ) : (
-        <>
-          25 个人围成一圈，实行<b>「人人平分」</b>。按下面三步，看看第一代会发生什么：
-        </>
-      );
-    }
-    if (generation === 0 && phase === 'distributed') {
-      return (
-        <>
-          看！每个人拿得一样多，可 <Name kind="workhorse" /> 瞬间黑脸了——他辛苦烤了半天，分得却和打呼噜的 <Name kind="sloth" /> 一模一样！
-        </>
-      );
-    }
-    if (generation === 0 && phase === 'eliminated') {
-      return (
-        <>
-          又累又吃亏的 <Name kind="workhorse" /> 率先消失出局。接下来，谁的做法会被新人复制？
-        </>
-      );
-    }
-    if (generation === 1 && phase === 'ready') {
-      return (
-        <>
-          看见了吗？随着 <Name kind="workhorse" /> 五个五个地减少，<Name kind="sloth" /> 越来越多…再跑几代，看看结局！
-        </>
-      );
-    }
-    if (generation >= 3 || liveCounts.sloth >= 18) {
-      return (
-        <>
-          整个圆圈几乎全变成了 <Name kind="sloth" /> ——结果没人烤蛋糕，蛋糕总量缩成一小撮（仅剩 <b>{Math.round(cakeTotal)}</b> 份）。<b>只讲「结果人人一样」，会先逼走做大蛋糕的人。</b>
-        </>
-      );
-    }
+  if (phase === 'ready' && generation === 0) {
     return (
       <>
-        第 {generation} 代，随着 <Name kind="sloth" /> 越来越多，蛋糕总量正在肉眼可见地缩水（当前 <b>{Math.round(cakeTotal)}</b> 份）…
+        {mode === 'equal' && prediction && <>刚才你选的是 <Name kind={prediction} />。 </>}
+        {introductions[mode]}
       </>
     );
   }
 
-  if (mode === 'merit') {
-    if (generation === 0 && phase === 'ready') {
-      return (
-        <>
-          大锅饭让大家一起挨饿，那把规则拧到另一头：<b>「按功劳分」</b>——谁烤得多、谁抢得快，蛋糕归谁！
-        </>
-      );
-    }
-    if (generation === 0 && phase === 'distributed') {
-      return (
-        <>
-          哇！蛋糕总量立刻暴涨到 <b>{Math.round(cakeTotal)}</b> 份！但往圆圈边上看——手脚慢的 <Name kind="fragile" /> 几乎颗粒无收。
-        </>
-      );
-    }
-    if (generation === 0 && phase === 'eliminated') {
-      return (
-        <>
-          第一轮刚结束，所有的 <Name kind="fragile" /> 就全军覆没、彻底消失。
-        </>
-      );
-    }
-    if (generation >= 2 || liveCounts.fragile === 0) {
-      return (
-        <>
-          蛋糕堆成了山（<b>{Math.round(cakeTotal)}</b> 份），可圆圈里再也没有 <Name kind="fragile" /> 的容身之地，而钻指标空子的 <Name kind="optimizer" /> 正在疯狂扩张。
-        </>
-      );
-    }
+  if (phase === 'distributed') {
     return (
       <>
-        第 {generation} 代，<Name kind="optimizer" /> 和 <Name kind="workhorse" /> 把蛋糕越做越大，弱者彻底消失。
+        {mode === 'equal' && <>每人分到 <b>{formatAmount(circle.agents[0].share)}</b> 份。 </>}
+        烤出 {formatAmount(stats.grossCake)} 份，分出 <b>{formatAmount(cakeTotal)}</b> 份。
+        <b>{stats.fedCount} / {circle.agents.length}</b> 人吃饱。
+        {(mode === 'aid' || mode === 'strict_aid' || stats.adminLoss > 0) && (
+          <>
+            <br />
+            冒领成功 {stats.fakeCount} 人，拦下 {stats.fakeAttempts - stats.fakeCount} 人，误拒 {stats.rejectedFragile} 人。
+            行政成本 {formatAmount(stats.adminLoss)} 份。
+          </>
+        )}
       </>
     );
   }
 
-  if (mode === 'aid') {
-    if (generation === 0 && phase === 'ready') {
-      return (
-        <>
-          折中一下：<b>既奖励干活，又定向补贴弱者！</b>听起来完美无缺，对吧？点一下第一步看看——
-        </>
-      );
-    }
-    if (phase === 'distributed' && stats.fakeCount > 0) {
-      return (
-        <>
-          等等！快看圆圈里的绿帽子——有 <b>{stats.fakeCount}</b> 个 <Name kind="sloth" /> 偷偷往脑门贴上了<b>假创可贴</b>，混进补贴队里白领蛋糕！
-        </>
-      );
-    }
-    if (generation >= 1) {
-      return (
-        <>
-          冒领太轻松，<Name kind="sloth" /> 迅速膨胀，反倒把干活的 <Name kind="workhorse" /> 挤走了！看来光靠好心补贴还不够…
-        </>
-      );
-    }
-    return (
-      <>
-        看看在「定向补贴」下，谁消失出局，谁的做法又在悄悄蔓延…
-      </>
-    );
+  if (phase === 'eliminated') {
+    const removed = allSpecies.flatMap((kind) => {
+      const count = stats.eliminatedKinds.filter((removedKind) => removedKind === kind).length;
+      return count ? [`${characterByKind[kind].name} ${count} 人`] : [];
+    });
+    return <>这轮退出的是 {removed.join('、')}。接下来由留下的人中留存分最高的五位各补一位同类。</>;
   }
 
-  if (mode === 'strict_aid') {
-    if (generation === 0 && phase === 'ready') {
-      return (
-        <>
-          为了防住假创可贴，现在给补贴加上<b>「严格审核」</b>——查验清楚再发蛋糕！试试第一步：
-        </>
-      );
-    }
-    if (phase === 'distributed') {
-      return (
-        <>
-          好消息：假创可贴几乎全被拦住了！坏消息：请人审核吃掉了 <b>{Math.round(stats.adminLoss)}</b> 份蛋糕
-          {stats.rejectedFragile > 0 ? (
-            <>
-              ，繁琐手续还把 <b>{stats.rejectedFragile}</b> 个真正的 <Name kind="fragile" /> 也挡在了门外！
-            </>
-          ) : (
-            '，蛋糕肉眼可见地缩水了一圈！'
-          )}
-        </>
-      );
-    }
-    if (generation >= 1) {
-      return (
-        <>
-          用来防漏洞的锁，往往也在消耗蛋糕、并锁死最需要帮助的 <Name kind="fragile" />。
-        </>
-      );
-    }
-    return (
-      <>
-        审核拦住了冒领，代价却落在了整张蛋糕和真正的弱者身上…
-      </>
-    );
-  }
-
-  if (generation === 0 && phase === 'ready') {
-    return (
-      <>
-        现在进入<b>「真实社会」</b>：规则往往不是非黑即白，人群也千差万别。拖动滑块、增减不同的人，看看你能不能调出心目中的公平。
-      </>
-    );
-  }
-  if (phase === 'distributed' && stats.fakeCount > 0) {
-    return (
-      <>
-        本轮烤出 <b>{Math.round(cakeTotal)}</b> 份，有 <b>{stats.fakeCount}</b> 个 <Name kind="sloth" /> 贴假创可贴冒领成功！
-      </>
-    );
-  }
-  const topKind = allSpecies.reduce((a, b) => (liveCounts[a] >= liveCounts[b] ? a : b));
+  const maxCount = Math.max(...Object.values(liveCounts));
+  const leaders = allSpecies.filter((kind) => liveCounts[kind] === maxCount);
   return (
     <>
-      第 <b>{generation}</b> 代，蛋糕总量 <b>{Math.round(cakeTotal)}</b> 份，目前占上风的是 <Name kind={topKind} />（{liveCounts[topKind]} / 25 人）。
+      已完成 <b>{generation}</b> 代。人数最多的是{' '}
+      {leaders.map((kind) => characterByKind[kind].name).join('、')}（{leaders.length > 1 ? '各 ' : ''}<b>{maxCount}</b> 人）。
+      上轮有 <b>{stats.fedCount}</b> 人吃饱。
     </>
   );
 }
 
-/**
- * 100% 移植《信任的进化》4_Slides_Evolution.js + Tournament.js：
- * 60fps 金线雷达扫场 → circOut 飞散淘汰 → 60fps 沿圆周滑行补位繁殖！
- */
 export function CircleEvolutionScene({ mode, prediction, onContinue }: CircleEvolutionSceneProps) {
   const initialPolicy: CirclePolicy =
     mode === 'equal'
@@ -273,7 +152,7 @@ export function CircleEvolutionScene({ mode, prediction, onContinue }: CircleEvo
       const next = distributeCircle(circle, policy);
       canvasRef.current.playSweep(
         {
-          scores: next.agents.map((a) => toDisplayScore(a.score)),
+          scores: next.agents.map((a) => a.score),
           moods: next.agents.map((a) => a.mood),
           disguised: next.agents.map((a) => a.disguised),
         },
@@ -290,69 +169,17 @@ export function CircleEvolutionScene({ mode, prediction, onContinue }: CircleEvo
       return;
     }
 
+    const action = circle.phase === 'distributed' ? eliminateCircle : reproduceCircle;
+    const { next, indices } = action(circle);
+    setBusy(true);
+    const finish = () => {
+      setCircle(next);
+      setBusy(false);
+    };
     if (circle.phase === 'distributed') {
-      setBusy(true);
-      const ranked = circle.agents
-        .map((a, idx) => ({ idx, score: a.score, kind: a.kind }))
-        .sort((a, b) => a.score - b.score || a.idx - b.idx);
-      const doomed = ranked.slice(0, 5);
-      const doomedSet = new Set(doomed.map((d) => d.idx));
-
-      canvasRef.current.eliminateIndices(
-        doomed.map((d) => d.idx),
-        autoFast,
-        () => {
-          setCircle((prev) => ({
-            ...prev,
-            phase: 'eliminated',
-            agents: prev.agents.filter((_, i) => !doomedSet.has(i)),
-            stats: {
-              ...prev.stats,
-              eliminatedKinds: doomed.map((d) => d.kind),
-            },
-          }));
-          setBusy(false);
-        },
-      );
-      return;
-    }
-
-    if (circle.phase === 'eliminated') {
-      setBusy(true);
-      const ranked = circle.agents
-        .map((a, idx) => ({ idx, score: a.score, kind: a.kind }))
-        .sort((a, b) => b.score - a.score || a.idx - b.idx);
-      const winners = ranked.slice(0, 5);
-
-      canvasRef.current.reproduceWinners(
-        winners.map((w) => w.idx),
-        autoFast,
-        (nextKinds) => {
-          setCircle((prev) => {
-            const nextAgents: CircleAgent[] = nextKinds.map((kind, seat) => ({
-              seat,
-              kind,
-              score: 0,
-              fed: true,
-              mood: 'neutral',
-              disguised: false,
-              eliminated: false,
-              newborn: false,
-            }));
-            return {
-              ...prev,
-              generation: prev.generation + 1,
-              phase: 'ready',
-              agents: nextAgents,
-              stats: {
-                ...prev.stats,
-                winnerKinds: winners.map((w) => w.kind),
-              },
-            };
-          });
-          setBusy(false);
-        },
-      );
+      canvasRef.current.eliminateIndices(indices, autoFast, finish);
+    } else {
+      canvasRef.current.reproduceWinners(indices, autoFast, finish);
     }
   }
 
@@ -405,6 +232,11 @@ export function CircleEvolutionScene({ mode, prediction, onContinue }: CircleEvo
     });
   }
 
+  const funding = getCircleFunding(policy);
+  const lastFunding = circle.stats.funding;
+  const fundingText = ({ floor, merit, aid, lottery }: typeof funding) =>
+    `均分 ${formatAmount(floor * 100)}% · 补贴 ${formatAmount(aid * 100)}% · 功绩 ${formatAmount(merit * 100)}% · 抽签 ${formatAmount(lottery * 100)}%`;
+
   const narration = getNarration(mode, circle, prediction, liveCounts);
   const canProceed = mode === 'sandbox' ? true : circle.generation >= 1;
 
@@ -433,7 +265,9 @@ export function CircleEvolutionScene({ mode, prediction, onContinue }: CircleEvo
         <div className="ring-meta-bar">
           <span>第 {circle.generation} 代</span>
           <span>·</span>
-          <span>蛋糕总量 {Math.round(circle.cakeTotal)} 份</span>
+          <span>{lastFunding
+            ? `${circle.phase === 'ready' ? '上轮' : '本轮'}实发 ${formatAmount(circle.cakeTotal)} 份`
+            : '等待首轮产出'}</span>
         </div>
 
         <div className="ring-legend">
@@ -445,7 +279,7 @@ export function CircleEvolutionScene({ mode, prediction, onContinue }: CircleEvo
               style={{ color: c.color }}
               onMouseEnter={() => {
                 setHoveredKind(c.kind);
-                playSound('coin_insert');
+                playSound('hover');
               }}
               onMouseLeave={() => setHoveredKind((cur) => (cur === c.kind ? null : cur))}
             >
@@ -466,9 +300,9 @@ export function CircleEvolutionScene({ mode, prediction, onContinue }: CircleEvo
             <div className="sandbox-sliders">
               {(
                 [
-                  ['floor', '均分保底'],
-                  ['merit', '功绩奖励'],
-                  ['aid', '弱势补贴'],
+                  ['floor', '均分占总量'],
+                  ['merit', '考核加权强度'],
+                  ['aid', '补贴占均分后余量'],
                   ['audit', '审核严度'],
                 ] as const
               ).map(([key, label]) => (
@@ -492,12 +326,20 @@ export function CircleEvolutionScene({ mode, prediction, onContinue }: CircleEvo
                 <input
                   type="checkbox"
                   checked={policy.lottery}
-                  onChange={(e) => setPolicy({ ...policy, lottery: e.target.checked })}
+                  onChange={(e) => {
+                    setAutoStepsLeft(0);
+                    setPolicy({ ...policy, lottery: e.target.checked });
+                  }}
                 />
-                <span>余量交给抽签</span>
+                <span>补贴后余量的 45% 用于抽签</span>
               </label>
             </div>
 
+            <div className="plate-meta" aria-live="polite">
+              <p>计划分配　{fundingText(funding)}</p>
+              {lastFunding && <p>最近实发　{fundingText(lastFunding)}</p>}
+            </div>
+            <p className="plate-meta">开局人数 · 修改后重跑</p>
             <div className="sandbox-pop-tweak">
               {characterReveals.map((c) => (
                 <div className="pop-chip" key={c.kind}>
@@ -548,7 +390,7 @@ export function CircleEvolutionScene({ mode, prediction, onContinue }: CircleEvo
               disabled={circle.phase !== 'distributed' || busy || autoStepsLeft > 0}
               onClick={() => triggerStep('distributed')}
             >
-              2) 除掉最惨的五个
+              2) 留存分末位五人退出
             </HandButton>
             <HandButton
               variant="step"
@@ -556,7 +398,7 @@ export function CircleEvolutionScene({ mode, prediction, onContinue }: CircleEvo
               disabled={circle.phase !== 'eliminated' || busy || autoStepsLeft > 0}
               onClick={() => triggerStep('eliminated')}
             >
-              3) 复制最好的五个
+              3) 留存分最高的五人补位
             </HandButton>
 
             <div className="circle-sub-btns">

@@ -557,7 +557,7 @@ export const TournamentCanvas = forwardRef<TournamentCanvasHandle, TournamentCan
         }
         if (found !== stateRef.current.hoverAgentIdx) {
           stateRef.current.hoverAgentIdx = found;
-          if (found !== null) playSound('coin_insert');
+          if (found !== null) playSound('hover');
         }
       };
       const onPointerLeave = () => {

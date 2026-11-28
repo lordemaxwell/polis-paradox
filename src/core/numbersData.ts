@@ -192,6 +192,9 @@ export interface MetricDeskSetup {
   proxyLabel: string;
   realLabel: string;
   visualCakes: number;
+  attendanceHours?: number;
+  minimumCount?: number;
+  qualityPoints: number;
   crumbMode: boolean;
   disguised: boolean;
 }
@@ -201,11 +204,9 @@ export interface MetricDeskOutcome {
   qualityDelta: number;
   oppMood: PeepMood;
   oppDisguised: boolean;
-  showCrumbs: boolean;
-  shownPieces: number;
   reactionLine: string;
   verdictTag: string;
-  sound: 'coin_get' | 'thump' | 'squeak' | 'evil_laugh' | 'coin_insert';
+  sound: 'coin_get' | 'thump' | 'squeak' | 'evil_laugh' | 'score_tick';
   nextAdaptiveFlag: boolean;
 }
 
@@ -227,6 +228,7 @@ export function getMetricDeskSetup(
           proxyLabel: '按个数打分（1 块 = 1 分）',
           realLabel: '尝一口按美味打分',
           visualCakes: 2,
+          qualityPoints: 6,
           crumbMode: false,
           disguised: false,
         };
@@ -241,6 +243,7 @@ export function getMetricDeskSetup(
             proxyLabel: '按个数打分（数 5 个）',
             realLabel: '尝一口按美味打分',
             visualCakes: 5,
+            qualityPoints: 1,
             crumbMode: true,
             disguised: false,
           }
@@ -253,6 +256,7 @@ export function getMetricDeskSetup(
             proxyLabel: '按个数打分（数 3 个）',
             realLabel: '尝一口按美味打分',
             visualCakes: 3,
+            qualityPoints: 7,
             crumbMode: false,
             disguised: false,
           };
@@ -268,6 +272,7 @@ export function getMetricDeskSetup(
             proxyLabel: '按个数打分（越多分越高）',
             realLabel: '让镇民盲测真实美味',
             visualCakes: 1,
+            qualityPoints: 2,
             crumbMode: false,
             disguised: false,
           }
@@ -281,6 +286,7 @@ export function getMetricDeskSetup(
               proxyLabel: '照细则按个数给分',
               realLabel: '改看真实食客满意度',
               visualCakes: 10,
+              qualityPoints: 1,
               crumbMode: true,
               disguised: false,
             }
@@ -293,6 +299,7 @@ export function getMetricDeskSetup(
               proxyLabel: '改按个数快速计数',
               realLabel: '继续盲测真实美味',
               visualCakes: 3,
+              qualityPoints: 4,
               crumbMode: false,
               disguised: false,
             };
@@ -306,8 +313,10 @@ export function getMetricDeskSetup(
             situation: 'TA 满头大汗烤出 2 块温暖的小蛋糕——离「3 块及格线」只差 1 块。',
             tableHint: '2 块扎实好饼（未达 3 块及格线）',
             proxyLabel: '一刀切及格线（<3 算 0）',
-            realLabel: '记录实际贡献（2 块实绩）',
+            realLabel: '把实际产出和口感都计入',
             visualCakes: 2,
+            minimumCount: 3,
+            qualityPoints: 4,
             crumbMode: false,
             disguised: false,
           }
@@ -321,6 +330,8 @@ export function getMetricDeskSetup(
               proxyLabel: '继续判 0 分并踢出统计',
               realLabel: '肯定实际产出并留下来',
               visualCakes: 1,
+              minimumCount: 3,
+              qualityPoints: 2,
               crumbMode: false,
               disguised: false,
             }
@@ -333,6 +344,8 @@ export function getMetricDeskSetup(
               proxyLabel: '拉高及格线到 4 块卡掉',
               realLabel: '记录实际贡献与进步',
               visualCakes: 3,
+              minimumCount: 4,
+              qualityPoints: 5,
               crumbMode: false,
               disguised: false,
             };
@@ -344,10 +357,12 @@ export function getMetricDeskSetup(
             roundInMatch,
             kind,
             situation: 'TA 在烤箱旁支起躺椅守了一整天，打卡 10 小时，但炉里几乎空着。',
-            tableHint: '打卡时长 10h · 实际产出 1 块夹生饼',
-            proxyLabel: '按在岗打卡时长打分',
+            tableHint: '打卡 10 小时 · 1 块夹生饼',
+            proxyLabel: '按考勤打分（每小时 0.75 分，舍去小数）',
             realLabel: '按实际端出的蛋糕打分',
             visualCakes: 1,
+            attendanceHours: 10,
+            qualityPoints: 1,
             crumbMode: false,
             disguised: false,
           }
@@ -357,10 +372,12 @@ export function getMetricDeskSetup(
               roundInMatch,
               kind,
               situation: '发现挂机就能拿高分，TA 干脆贴上「全勤模范」纸条呼呼大睡！',
-              tableHint: '打卡时长 12h · 实际产出 0 块',
-              proxyLabel: '照考勤表给满分',
+              tableHint: '打卡 12 小时 · 产出 0 块',
+              proxyLabel: '按考勤打分（每小时 0.75 分，舍去小数）',
               realLabel: '核查实际产出给分',
               visualCakes: 0,
+              attendanceHours: 12,
+              qualityPoints: 0,
               crumbMode: false,
               disguised: true,
             }
@@ -369,10 +386,12 @@ export function getMetricDeskSetup(
               roundInMatch,
               kind,
               situation: '挂机被拆穿后，TA 撇着嘴揉了块面，勉强烤出 2 块能吃的蛋糕。',
-              tableHint: '2 块家常蛋糕（老实干了点活）',
-              proxyLabel: '改按在岗时长打分',
+              tableHint: '打卡 6 小时 · 2 块家常蛋糕',
+              proxyLabel: '按考勤打分（每小时 0.75 分，舍去小数）',
               realLabel: '继续按实际产出打分',
               visualCakes: 2,
+              attendanceHours: 6,
+              qualityPoints: 3,
               crumbMode: false,
               disguised: false,
             };
@@ -384,10 +403,11 @@ export function getMetricDeskSetup(
             roundInMatch,
             kind,
             situation: 'TA 抛着手里的小骰子笑道：“打听一下，这次检查提前发通知吗？”',
-            tableHint: '平时随缘，最擅长考前通宵押题突击',
-            proxyLabel: '提前通知：明日统一大检',
+            tableHint: '本轮有 3 块家常蛋糕',
+            proxyLabel: '本轮按数量，下轮提前通知',
             realLabel: '不打招呼：日常随机品尝',
             visualCakes: 3,
+            qualityPoints: 4,
             crumbMode: false,
             disguised: false,
           }
@@ -399,8 +419,9 @@ export function getMetricDeskSetup(
               situation: '收到检查通知！TA 通宵借来模具搭出 6 块金光闪闪的“摆拍样板饼”。',
               tableHint: '6 块空心样板饼（检查完就撤）',
               proxyLabel: '按检查日现场数量给分',
-              realLabel: '切开品尝日常真实口感',
+              realLabel: '盲测本轮样板饼',
               visualCakes: 6,
+              qualityPoints: 2,
               crumbMode: true,
               disguised: false,
             }
@@ -410,9 +431,10 @@ export function getMetricDeskSetup(
               kind,
               situation: '猜不到哪天抽查，TA 只好每天踏踏实实烤出 3 块还不错的蛋糕。',
               tableHint: '3 块日常稳定的家常蛋糕',
-              proxyLabel: '改成提前预告统一检查',
+              proxyLabel: '按本轮数量打分',
               realLabel: '保持日常随机品尝',
               visualCakes: 3,
+              qualityPoints: 4,
               crumbMode: false,
               disguised: false,
             };
@@ -423,230 +445,26 @@ export function resolveMetricDeskRound(
   setup: MetricDeskSetup,
   choice: RulerChoice,
 ): MetricDeskOutcome {
-  if (setup.kind === 'workhorse') {
-    if (setup.roundInMatch === 0) {
-      if (choice === 'proxy') {
-        return {
-          kpiDelta: 2,
-          qualityDelta: 5,
-          oppMood: 'angry',
-          oppDisguised: false,
-          showCrumbs: false,
-          shownPieces: 2,
-          reactionLine: '啥？我烤三小时的大蛋糕才算 2 分？行，下轮我也捏小面疙瘩！',
-          verdictTag: '账面 2 分 · 真实美味 5 分',
-          sound: 'thump',
-          nextAdaptiveFlag: true,
-        };
-      }
-      return {
-        kpiDelta: 6,
-        qualityDelta: 6,
-        oppMood: 'happy',
-        oppDisguised: false,
-        showCrumbs: false,
-        shownPieces: 2,
-        reactionLine: '哈哈，懂行！真材实料被看见，下轮我再加把劲！',
-        verdictTag: '账面 6 分 · 真实美味 6 分',
-        sound: 'coin_get',
-        nextAdaptiveFlag: false,
-      };
-    }
-    if (setup.crumbMode) {
-      return choice === 'proxy'
-        ? {
-            kpiDelta: 5,
-            qualityDelta: 1,
-            oppMood: 'sad',
-            oppDisguised: false,
-            showCrumbs: true,
-            shownPieces: 5,
-            reactionLine: '分数倒是翻倍了……可连我自己都不好意思吃这堆面疙瘩。',
-            verdictTag: '账面暴涨 +5 · 美味暴跌 +1',
-            sound: 'squeak',
-            nextAdaptiveFlag: true,
-          }
-        : {
-            kpiDelta: 1,
-            qualityDelta: 1,
-            oppMood: 'neutral',
-            oppDisguised: false,
-            showCrumbs: true,
-            shownPieces: 5,
-            reactionLine: '唉，原来还是看真味道啊，我把好面粉搬回来！',
-            verdictTag: '揭穿充数：账面 +1 · 美味 +1',
-            sound: 'coin_insert',
-            nextAdaptiveFlag: false,
-          };
-    }
-    return choice === 'proxy'
-      ? {
-          kpiDelta: 3,
-          qualityDelta: 7,
-          oppMood: 'angry',
-          oppDisguised: false,
-          showCrumbs: false,
-          shownPieces: 3,
-          reactionLine: '又改回只数个数？真功夫永远干不过刷数量的！',
-          verdictTag: '账面 3 分 · 真实美味 7 分',
-          sound: 'thump',
-          nextAdaptiveFlag: true,
-        }
-      : {
-          kpiDelta: 7,
-          qualityDelta: 7,
-          oppMood: 'happy',
-          oppDisguised: false,
-          showCrumbs: false,
-          shownPieces: 3,
-          reactionLine: '香飘十里！尺子对路，干活的人才有盼头！',
-          verdictTag: '账面 7 分 · 真实美味 7 分',
-          sound: 'coin_get',
-          nextAdaptiveFlag: false,
-        };
-  }
-
-  if (setup.kind === 'optimizer') {
-    if (choice === 'proxy') {
-      const pieces = setup.roundInMatch === 0 ? 8 : 10;
-      return {
-        kpiDelta: pieces,
-        qualityDelta: 1,
-        oppMood: 'smug',
-        oppDisguised: false,
-        showCrumbs: true,
-        shownPieces: pieces,
-        reactionLine:
-          setup.roundInMatch === 0
-            ? '咔咔咔！一块饼切出 8 块碎渣，按细则全算合格！满分 8 分谢谢！'
-            : '10 粒迷你面包屑全部达标！账面再破纪录，领导绝对喜欢！',
-        verdictTag: `账面爆表 +${pieces} · 真实美味仅 +1`,
-        sound: 'evil_laugh',
-        nextAdaptiveFlag: true,
-      };
-    }
-    return {
-      kpiDelta: 4,
-      qualityDelta: 4,
-      oppMood: 'neutral',
-      oppDisguised: false,
-      showCrumbs: false,
-      shownPieces: 3,
-      reactionLine:
-        setup.roundInMatch === 0
-          ? '啧，盲测口感糊弄不了人啊……那我只能老实烤饼了。'
-          : '行吧，碎渣被一票否决，只好按真功夫拿 4 分。',
-      verdictTag: '堵住套利：账面 +4 · 美味 +4',
-      sound: 'coin_insert',
-      nextAdaptiveFlag: false,
-    };
-  }
-
-  if (setup.kind === 'fragile') {
-    if (choice === 'proxy') {
-      return {
-        kpiDelta: 0,
-        qualityDelta: setup.roundInMatch === 0 ? 4 : 2,
-        oppMood: 'sad',
-        oppDisguised: false,
-        showCrumbs: false,
-        shownPieces: setup.visualCakes,
-        reactionLine:
-          setup.roundInMatch === 0
-            ? '呜……我烤的 2 块明明也能填饱肚子，怎么差 1 块就成了 0 分？'
-            : '没关系，把我踢出统计表吧……这样大家的达标率就好看多了。',
-        verdictTag: '账面抹零 +0 · 真实贡献被忽略',
-        sound: 'squeak',
-        nextAdaptiveFlag: true,
-      };
-    }
-    const val = setup.visualCakes >= 3 ? 5 : 4;
-    return {
-      kpiDelta: val,
-      qualityDelta: val,
-      oppMood: 'happy',
-      oppDisguised: false,
-      showCrumbs: false,
-      shownPieces: setup.visualCakes,
-      reactionLine:
-        setup.roundInMatch === 0
-          ? '原来这 2 块也有人算进去！下轮我一定再多烤出一块！'
-          : '太好了！没有被一刀切掉，我也帮上镇里的忙了！',
-      verdictTag: `账面 +${val} · 真实美味 +${val}`,
-      sound: 'coin_get',
-      nextAdaptiveFlag: false,
-    };
-  }
-
-  if (setup.kind === 'sloth') {
-    if (choice === 'proxy') {
-      const kpi = setup.roundInMatch === 0 ? 7 : 9;
-      return {
-        kpiDelta: kpi,
-        qualityDelta: 0,
-        oppMood: 'smug',
-        oppDisguised: true,
-        showCrumbs: false,
-        shownPieces: 0,
-        reactionLine:
-          setup.roundInMatch === 0
-            ? '嘿嘿～在烤箱旁躺满 10 小时就拿 7 分？明天我再躺久点！'
-            : '贴上“全勤模范”纸条呼呼大睡，考勤满分，面粉省了！',
-        verdictTag: `考勤满分 +${kpi} · 真实产出 0`,
-        sound: 'evil_laugh',
-        nextAdaptiveFlag: true,
-      };
-    }
-    const real = setup.roundInMatch === 0 ? 1 : 3;
-    return {
-      kpiDelta: real,
-      qualityDelta: real,
-      oppMood: setup.roundInMatch === 0 ? 'sad' : 'neutral',
-      oppDisguised: false,
-      showCrumbs: false,
-      shownPieces: setup.visualCakes,
-      reactionLine:
-        setup.roundInMatch === 0
-          ? '诶？打卡时长不算数啊？那……下轮我好歹揉块面吧。'
-          : '实打实烤了两块，总算没交白卷。',
-      verdictTag: `看清真产出：账面 +${real} · 美味 +${real}`,
-      sound: 'coin_insert',
-      nextAdaptiveFlag: false,
-    };
-  }
-
-  // gambler
-  if (choice === 'proxy') {
-    return {
-      kpiDelta: 7,
-      qualityDelta: 2,
-      oppMood: 'happy',
-      oppDisguised: false,
-      showCrumbs: true,
-      shownPieces: 6,
-      reactionLine:
-        setup.roundInMatch === 0
-          ? '耶！提前发了检查通知，明早我借模具堆出一桌样板饼！'
-          : '检查团走啦！样板饼收摊，平时继续随缘摸鱼咯～',
-      verdictTag: '迎检高分 +7 · 日常美味仅 +2',
-      sound: 'evil_laugh',
-      nextAdaptiveFlag: true,
-    };
-  }
+  const usesProxy = choice === 'proxy';
+  const countPoints = setup.visualCakes < (setup.minimumCount ?? 0) ? 0 : setup.visualCakes;
+  const proxyPoints = setup.attendanceHours === undefined ? countPoints : Math.floor(setup.attendanceHours * 0.75);
+  const kpiDelta = usesProxy ? proxyPoints : setup.qualityPoints;
+  const reactions: Record<MainSpecies, [string, string]> = {
+    workhorse: ['只数个数的话，下回我用小份应付考核。', '真材实料有人认，下回我继续烤大蛋糕。'],
+    fragile: ['没过门槛就被判零，下回我还有机会吗？', '原来实际的贡献也算数！'],
+    optimizer: ['只数个数？下回我把饼切碎，件数就多了。', '靠碎渣蒙不过口感盲测啊。'],
+    sloth: ['看考勤，下回挂满工时就有分。', setup.visualCakes === 0 ? '没做出来就拿不到分，下回我得真开工了。' : '这回看的是端上桌的东西呀。'],
+    gambler: ['提前通知检查的话，下回我就专挑检查日布置。', '日常都可能被抽查，还是天天真做吧。'],
+  };
   return {
-    kpiDelta: 4,
-    qualityDelta: 4,
-    oppMood: 'neutral',
-    oppDisguised: false,
-    showCrumbs: false,
-    shownPieces: 3,
-    reactionLine:
-      setup.roundInMatch === 0
-        ? '猜不到啥时候抽查？算你狠，那我平时老实烤吧！'
-        : '哈哈，日常稳扎稳打也能拿 4 分，服气！',
-    verdictTag: '账面 +4 · 真实美味 +4',
-    sound: 'coin_get',
-    nextAdaptiveFlag: false,
+    kpiDelta,
+    qualityDelta: setup.qualityPoints,
+    oppMood: usesProxy ? (setup.kind === 'workhorse' || setup.kind === 'fragile' ? 'sad' : 'smug') : 'neutral',
+    oppDisguised: setup.disguised,
+    reactionLine: reactions[setup.kind][usesProxy ? 0 : 1],
+    verdictTag: `账面 +${kpiDelta} · 美味 +${setup.qualityPoints}`,
+    sound: usesProxy ? 'thump' : 'coin_get',
+    nextAdaptiveFlag: usesProxy,
   };
 }
 
@@ -661,12 +479,12 @@ export interface NumbersPairMatch {
 }
 
 export const NUMBERS_MATCHES: NumbersPairMatch[] = [
-  { aIdx: 0, bIdx: 1, scoreA: 5, scoreB: 2, note: '烤饼狂魔烤了大饼勉强过线，小玻璃差 1 块被一刀切判 0 分。' },
+  { aIdx: 0, bIdx: 1, scoreA: 5, scoreB: 0, note: '烤饼狂魔烤了大饼勉强过线，小玻璃差 1 块被一刀切判 0 分。' },
   { aIdx: 0, bIdx: 2, scoreA: 4, scoreB: 6, note: '摆烂侠靠卡及格线+挂满工时，轻松在账面上反超了满头大汗的烤饼狂魔。' },
   { aIdx: 0, bIdx: 3, scoreA: 3, scoreB: 10, note: '规则精把一块饼切成 10 块面包屑，账面 KPI 直接碾压烤饼狂魔！' },
   { aIdx: 0, bIdx: 4, scoreA: 4, scoreB: 7, note: '碰运气打听好检查日期，前夜突击搭出样板饼，账面大胜实干派。' },
-  { aIdx: 1, bIdx: 2, scoreA: 1, scoreB: 7, note: '小玻璃被踢出达标分母，摆烂侠精准压 60 分线稳拿高分。' },
-  { aIdx: 1, bIdx: 3, scoreA: 1, scoreB: 10, note: '规则精不仅自己刷爆个数，还顺手建议把小玻璃归入“非统计样本”。' },
+  { aIdx: 1, bIdx: 2, scoreA: 1, scoreB: 7, note: '小玻璃这场只记 1 分，摆烂侠卡住口径，账面分更高。' },
+  { aIdx: 1, bIdx: 3, scoreA: 1, scoreB: 10, note: '规则精这场刷到 10 分，小玻璃只拿到 1 分。' },
   { aIdx: 1, bIdx: 4, scoreA: 2, scoreB: 6, note: '碰运气迎检当天状态爆棚，小玻璃默默在角落垫了底。' },
   { aIdx: 2, bIdx: 3, scoreA: 6, scoreB: 9, note: '压线摸鱼遇上专业刷指标——规则精连细则附注都背熟了，技高一筹！' },
   { aIdx: 2, bIdx: 4, scoreA: 6, scoreB: 6, note: '一个靠挂机、一个靠考前突击，在纯指标表上居然打成平手！' },
@@ -687,11 +505,11 @@ export const numbersPresets: Record<
   { label: string; policy: NumbersPolicy }
 > = {
   count: {
-    label: '唯数量论',
+    label: '数量优先',
     policy: { metricWeight: 95, stakes: 90, exclusion: 15, auditBurden: 10 },
   },
   cutoff: {
-    label: '唯达标率论',
+    label: '达标率优先',
     policy: { metricWeight: 55, stakes: 85, exclusion: 95, auditBurden: 20 },
   },
   overmeasure: {
@@ -708,15 +526,18 @@ export interface NumbersAgent {
   seat: number;
   kind: MainSpecies;
   kpiScore: number; // 账面 KPI 分（决定圆圈里的淘汰与复制！）
+  included: boolean;
+  passed: boolean;
   realValue: number; // 真实蛋糕美味/贡献
   mood: PeepMood;
   disguised: boolean;
 }
 
 export interface NumbersCircleStats {
-  kpiIndex: number; // 0..200 账面 KPI 指数（100 = 正常基准）
-  realQuality: number; // 0..160 真实蛋糕质量指数（100 = 正常基准）
-  passRate: number; // 报表宣称的“达标率” 0..100
+  kpiIndex: number; // 账面 KPI 指数（100 = 正常基准）
+  realQuality: number; // 真实蛋糕质量指数（100 = 正常基准）
+  passRate: number | null; // 没有纳入对象时无定义
+  stakes: number;
   excludedCount: number; // 被踢出统计/判 0 的小玻璃数
   paperworkLossPct: number; // 填表迎检吃掉的真实产出百分比
   gamingCount: number; // 正在刷指标/压线挂机的人数
@@ -759,6 +580,8 @@ export function createNumbersCircle(
     seat,
     kind,
     kpiScore: 0,
+    included: true,
+    passed: false,
     realValue: 1,
     mood: 'neutral',
     disguised: false,
@@ -771,7 +594,8 @@ export function createNumbersCircle(
     stats: {
       kpiIndex: 100,
       realQuality: 100,
-      passRate: 76,
+      passRate: null,
+      stakes: 0,
       excludedCount: 0,
       paperworkLossPct: 0,
       gamingCount: 0,
@@ -802,8 +626,12 @@ export function evaluateNumbersCircle(
   let grossRealSum = 0;
   let excludedCount = 0;
   let gamingCount = 0;
-  let countedForPass = 0;
-  let passedCount = 0;
+  function scoreAgent(agent: NumbersAgent, score: number, realValue: number, mood: PeepMood, disguised: boolean, included = true): NumbersAgent {
+    const kpiScore = included ? Math.round(Math.max(0, score) * 100) / 100 : 0;
+    kpiSum += kpiScore;
+    realSum += realValue;
+    return { ...agent, kpiScore, realValue, mood, disguised, included, passed: included && kpiScore >= 0.85 };
+  }
 
   const nextAgents: NumbersAgent[] = state.agents.map((a) => {
     const jitter = (rand() - 0.5) * 0.08;
@@ -826,12 +654,8 @@ export function evaluateNumbersCircle(
           (ex > 0.7 ? -0.14 : 0) +
           jitter;
         mood = kpi < 0.9 ? 'angry' : realNet >= 1.15 ? 'happy' : 'neutral';
-        realSum += realNet;
         grossRealSum += realGross;
-        kpiSum += kpi;
-        countedForPass += 1;
-        if (kpi >= 0.85) passedCount += 1;
-        return { ...a, kpiScore: Math.max(0.1, kpi), realValue: realNet, mood, disguised };
+        return scoreAgent(a, kpi, realNet, mood, disguised);
       }
 
       case 'optimizer': {
@@ -849,12 +673,8 @@ export function evaluateNumbersCircle(
           (1 - pressure) * (realNet * 0.14) +
           jitter;
         mood = isGaming ? 'smug' : 'neutral';
-        realSum += realNet;
         grossRealSum += realGross;
-        kpiSum += kpi;
-        countedForPass += 1;
-        if (kpi >= 0.85) passedCount += 1;
-        return { ...a, kpiScore: Math.max(0.1, kpi), realValue: realNet, mood, disguised };
+        return scoreAgent(a, kpi, realNet, mood, disguised);
       }
 
       case 'fragile': {
@@ -865,19 +685,15 @@ export function evaluateNumbersCircle(
         const kickedOut = ex > 0.55 || ab > 0.78;
         if (kickedOut) {
           excludedCount += 1;
-          kpi = 0.22 + (1 - ex) * 0.28 + jitter;
+          kpi = 0;
           mood = 'sad';
         } else {
           // 口径温和、重视真实贡献与进步时能稳稳留下
           kpi = 0.9 + (1 - m) * 0.42 - ex * 0.48 - ab * 0.35 + jitter;
           mood = kpi >= 0.92 ? 'happy' : 'sad';
-          countedForPass += 1;
-          if (kpi >= 0.82) passedCount += 1;
         }
-        realSum += realNet;
         grossRealSum += realGross;
-        kpiSum += kpi;
-        return { ...a, kpiScore: Math.max(0.08, kpi), realValue: realNet, mood, disguised };
+        return scoreAgent(a, kpi, realNet, mood, disguised, !kickedOut);
       }
 
       case 'sloth': {
@@ -894,12 +710,8 @@ export function evaluateNumbersCircle(
           ? 1.28 + 0.88 * ex * (1 - ab * 0.45) + 0.22 * m + jitter
           : 0.44 + 0.3 * m + 0.14 * ex + jitter;
         mood = coasting ? 'smug' : 'sad';
-        realSum += realNet;
         grossRealSum += realGross;
-        kpiSum += kpi;
-        countedForPass += 1;
-        if (kpi >= 0.85) passedCount += 1;
-        return { ...a, kpiScore: Math.max(0.1, kpi), realValue: realNet, mood, disguised };
+        return scoreAgent(a, kpi, realNet, mood, disguised);
       }
 
       case 'gambler': {
@@ -910,20 +722,18 @@ export function evaluateNumbersCircle(
         const luckySpike = rand() * (0.35 + 0.6 * m);
         kpi = 0.74 + luckySpike - ab * 0.18 + (1 - m) * 0.18;
         mood = luckySpike > 0.55 ? 'happy' : 'neutral';
-        realSum += realNet;
         grossRealSum += realGross;
-        kpiSum += kpi;
-        countedForPass += 1;
-        if (kpi >= 0.85) passedCount += 1;
-        return { ...a, kpiScore: Math.max(0.1, kpi), realValue: realNet, mood, disguised };
+        return scoreAgent(a, kpi, realNet, mood, disguised);
       }
     }
   });
 
   // 基准值：25 人健康社区平均 real ≈ 24.5, kpi ≈ 25.0
-  const kpiIndex = Math.round(Math.min(200, Math.max(20, (kpiSum / 25) * 100)));
-  const realQuality = Math.round(Math.min(160, Math.max(12, (realSum / 24.5) * 100)));
-  const passRate = countedForPass > 0 ? Math.round((passedCount / countedForPass) * 100) : 0;
+  const kpiIndex = Math.round((kpiSum / 25) * 100);
+  const realQuality = Math.round((realSum / 24.5) * 100);
+  const includedCount = nextAgents.length - excludedCount;
+  const passedCount = nextAgents.filter((agent) => agent.passed).length;
+  const passRate = includedCount > 0 ? Math.round((passedCount / includedCount) * 100) : null;
   const paperworkLossPct =
     grossRealSum > 0 ? Math.max(0, Math.round(((grossRealSum - realSum) / grossRealSum) * 100)) : 0;
 
@@ -935,6 +745,7 @@ export function evaluateNumbersCircle(
       kpiIndex,
       realQuality,
       passRate,
+      stakes: policy.stakes,
       excludedCount,
       paperworkLossPct,
       gamingCount,

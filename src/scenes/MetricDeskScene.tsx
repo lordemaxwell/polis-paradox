@@ -127,8 +127,8 @@ export function MetricDeskScene({ onFinish }: MetricDeskSceneProps) {
           : 'neutral'
       : 'neutral';
 
-  const displayCrumbMode = showLanded && outcome ? outcome.showCrumbs : setup.crumbMode;
-  const displayPieces = showLanded && outcome ? outcome.shownPieces : setup.visualCakes;
+  const displayCrumbMode = setup.crumbMode;
+  const displayPieces = setup.visualCakes;
 
   return (
     <div className="slide match-slide">

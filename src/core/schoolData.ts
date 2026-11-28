@@ -135,6 +135,7 @@ export interface SchoolReportConfig {
   excludeZero: boolean; // 剔除缺考/交白卷
   excludeTransfer: boolean; // 剔除转学生
   statMode: 'median' | 'mean';
+  excludedIds?: readonly number[];
 }
 
 export interface SchoolReportStats {
@@ -159,10 +160,15 @@ export interface SchoolReportStats {
 export function computeSchoolReport(cfg: SchoolReportConfig): SchoolReportStats {
   const sortedByRank = [...SCHOOL_STUDENTS].sort((a, b) => b.score - a.score || a.id - b.id);
   const rankMap = new Map<number, number>();
-  sortedByRank.forEach((s, idx) => rankMap.set(s.id, idx + 1));
+  let rank = 0;
+  sortedByRank.forEach((student, index) => {
+    if (student.score !== sortedByRank[index - 1]?.score) rank = index + 1;
+    rankMap.set(student.id, rank);
+  });
+  const excludedIds = new Set(cfg.excludedIds);
 
   const items = SCHOOL_STUDENTS.map((student) => {
-    const excluded =
+    const excluded = excludedIds.has(student.id) ||
       (cfg.excludeZero && (student.status === 'absent' || student.status === 'gaveup')) ||
       (cfg.excludeTransfer && student.status === 'transfer');
     const included = !excluded;
