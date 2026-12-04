@@ -84,24 +84,20 @@ export function HubScene({ onSelectEpisode }: HubSceneProps) {
 
               <p className="hub-card-hook">{ep.hook}</p>
 
-              <div className="hub-card-foot">
-                {id === 'efficiency' ? (
-                  <span className="hub-duration">仅封面展示</span>
-                ) : (
-                  <>
-                      <span className="hub-duration">{ep.duration}</span>
-                      <HandButton
-                        variant="outline"
-                        size="sm"
-                        rays
-                        aria-label={`进入${ep.fullTitle}`}
-                        onClick={() => onSelectEpisode(id)}
-                      >
-                        开始体验 →
-                      </HandButton>
-                  </>
-                )}
-              </div>
+              {id !== 'efficiency' && (
+                <div className="hub-card-foot">
+                  <span className="hub-duration">{ep.duration}</span>
+                  <HandButton
+                    variant="outline"
+                    size="sm"
+                    rays
+                    aria-label={`进入${ep.fullTitle}`}
+                    onClick={() => onSelectEpisode(id)}
+                  >
+                    开始体验 →
+                  </HandButton>
+                </div>
+              )}
             </article>
           </li>
         ))}
