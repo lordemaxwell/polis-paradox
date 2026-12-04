@@ -9,7 +9,6 @@ interface SchoolEndingSceneProps {
   onBackToCampaign: () => void;
   onRestart: () => void;
   onCompareCakeNumbers: () => void;
-  onNextEpisode?: () => void;
   onBackToHub: () => void;
   onStageChange?: (stage: ConclusionStage) => void;
 }
@@ -37,7 +36,6 @@ export function SchoolEndingScene({
   onBackToCampaign,
   onRestart,
   onCompareCakeNumbers,
-  onNextEpisode,
   onBackToHub,
   onStageChange,
 }: SchoolEndingSceneProps) {
@@ -131,12 +129,9 @@ export function SchoolEndingScene({
       }
       creditsNote="理论源自 Deborah Stone《政策悖论》Numbers 一章 · 致敬 Nicky Case《信任的进化》 · 配乐 “Bleu” by Komiku (CC0)"
       actions={[
-        ...(onNextEpisode
-          ? [{ label: '下一篇：谁的效率 →', variant: 'gold' as const, onClick: onNextEpisode }]
-          : []),
         {
           label: '回到活体学堂总控台',
-          variant: onNextEpisode ? 'subtle' : 'gold',
+          variant: 'gold',
           onClick: onBackToCampaign,
         },
         { label: '对比《数字的进化（蛋糕镇）》', variant: 'subtle', onClick: onCompareCakeNumbers },

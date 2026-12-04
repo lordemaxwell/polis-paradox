@@ -14,7 +14,7 @@ export function SplashScene({ episode, onStart }: SplashSceneProps) {
     <div className="slide splash-slide">
       <div className="splash-center">
         <h1 className={titleClass}>{fullTitle}</h1>
-        {(id === 'school' || id === 'efficiency') && (
+        {id === 'school' && (
           <p className="splash-subtitle">{subtitleTag} · <span lang="en">{englishTitle}</span></p>
         )}
         <HandButton className="splash-start" rays onClick={onStart}>

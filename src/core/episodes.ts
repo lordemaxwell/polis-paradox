@@ -1,10 +1,11 @@
-import efficiencyFavicon from '../assets/favicons/efficiency-scale.svg';
+import efficiencyFavicon from '../assets/favicons/efficiency-gears.svg';
 import fairnessFavicon from '../assets/favicons/equity-cake.png';
 import numbersFavicon from '../assets/favicons/numbers-a.svg';
 import schoolFavicon from '../assets/favicons/numbers-b.svg';
 import hubFavicon from '../assets/favicons/paradox-rosette.png';
 
 export type EpisodeId = 'fairness' | 'numbers' | 'school' | 'efficiency';
+export type PlayableEpisodeId = Exclude<EpisodeId, 'efficiency'>;
 
 export const FAVICONS: Record<'hub' | EpisodeId, { href: string; type: string }> = {
   hub: { href: hubFavicon, type: 'image/png' },
@@ -21,7 +22,7 @@ export interface EpisodeMeta {
   englishTitle: string;
   chapterTag: string;
   hook: string;
-  duration: string;
+  duration?: string;
   accent: string;
   isNew?: boolean;
 }
@@ -58,14 +59,12 @@ export const EPISODES: EpisodeMeta[] = [
   },
   {
     id: 'efficiency',
-    fullTitle: '谁的效率',
-    subtitleTag: '清溪镇教育篇',
-    englishTitle: 'Whose Efficiency?',
-    chapterTag: 'Efficiency · 投入与产出',
-    hook: '从撤点并校、民办「火箭班」到十年漏水桶——看同一道效率算式为何越算越分歧。',
-    duration: '约 6 分钟',
-    accent: '#1F8A70',
-    isNew: true,
+    fullTitle: '纸海',
+    subtitleTag: '当一篇论文只要十分钟',
+    englishTitle: 'The Paper Sea',
+    chapterTag: 'Efficiency · 水墨叙事',
+    hook: '当 AI 把写论文从 180 天压缩到 7 天，另一张深夜审稿桌正被纸雪淹没——一部关于重新定义效率的互动绘本。',
+    accent: '#A82C28',
   },
 ];
 
@@ -75,15 +74,15 @@ export const UPCOMING_THEMES = [
   { order: '06', label: '奖惩 · Inducements' },
 ] as const;
 
-export function readEpisodeFromHash(): EpisodeId | 'hub' {
+export function readEpisodeFromHash(): PlayableEpisodeId | 'hub' {
   if (typeof window === 'undefined') return 'hub';
   const raw = window.location.hash.replace(/^#\/?/, '').trim().toLowerCase();
-  if (raw === 'fairness' || raw === 'numbers' || raw === 'efficiency') return raw;
+  if (raw === 'fairness' || raw === 'numbers') return raw;
   if (raw === 'school' || raw === 'numbers-school') return 'school';
   return 'hub';
 }
 
-export function writeEpisodeToHash(target: EpisodeId | 'hub') {
+export function writeEpisodeToHash(target: PlayableEpisodeId | 'hub') {
   if (typeof window === 'undefined') return;
   const nextHash =
     target === 'hub' ? '' : target === 'school' ? '#numbers-school' : `#${target}`;

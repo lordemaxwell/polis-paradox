@@ -3,16 +3,10 @@ import { Home, LayoutGrid, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
 import type { ConclusionStage } from './components/ConclusionSequence';
 import { ScratcherOverlay, type ScratcherHandle } from './components/ScratcherOverlay';
 import { SplashNetworkCanvas } from './components/SplashNetworkCanvas';
-import { EPISODES, FAVICONS, readEpisodeFromHash, writeEpisodeToHash, type EpisodeId } from './core/episodes';
+import { EPISODES, FAVICONS, readEpisodeFromHash, writeEpisodeToHash, type PlayableEpisodeId } from './core/episodes';
 import type { MainSpecies } from './core/gameData';
 import { playSound, setMuted, startMusic } from './core/sound';
 import { CircleEvolutionScene, type CircleMode } from './scenes/CircleEvolutionScene';
-import { EffBucketScene } from './scenes/EffBucketScene';
-import { EffBudgetDeskScene } from './scenes/EffBudgetDeskScene';
-import { EffEndingScene } from './scenes/EffEndingScene';
-import { EffLedgerScene } from './scenes/EffLedgerScene';
-import { EffPrincipalScene } from './scenes/EffPrincipalScene';
-import { EffVoucherScene } from './scenes/EffVoucherScene';
 import { EndingScene } from './scenes/EndingScene';
 import { HubScene } from './scenes/HubScene';
 import { MagicReportScene } from './scenes/MagicReportScene';
@@ -70,16 +64,6 @@ type SchoolSlideDef =
   | { id: string; dot: number; label: string; kind: 'school-alliance' }
   | { id: string; dot: number; label: string; kind: 'school-campaign' }
   | { id: string; dot: number; label: string; kind: 'school-ending'; dark: true };
-
-type EfficiencySlideDef =
-  | { id: string; dot: number; label: string; kind: 'eff-splash'; dark?: boolean }
-  | { id: string; dot: number; label: string; kind: 'text'; dark?: boolean; data: TextSlideData }
-  | { id: string; dot: number; label: string; kind: 'eff-ledger' }
-  | { id: string; dot: number; label: string; kind: 'eff-voucher' }
-  | { id: string; dot: number; label: string; kind: 'eff-principal' }
-  | { id: string; dot: number; label: string; kind: 'eff-bucket' }
-  | { id: string; dot: number; label: string; kind: 'eff-desk' }
-  | { id: string; dot: number; label: string; kind: 'eff-ending'; dark: true };
 
 const FAIRNESS_SLIDES: FairnessSlideDef[] = [
   { id: 'splash', dot: 0, label: '封面', kind: 'splash' },
@@ -348,85 +332,9 @@ const SCHOOL_SLIDES: SchoolSlideDef[] = [
   { id: 'school-ending', dot: 9, label: '结语', kind: 'school-ending', dark: true },
 ];
 
-const EFFICIENCY_SLIDES: EfficiencySlideDef[] = [
-  { id: 'eff-splash', dot: 0, label: '封面', kind: 'eff-splash' },
-  {
-    id: 'eff-intro',
-    dot: 1,
-    label: '开场',
-    kind: 'text',
-    data: {
-      prose: true,
-      lines: [
-        <>上世纪 70 年代，学者们给加州奥克兰公共图书馆开过一张很漂亮的「效率药方」。</>,
-        <>
-          他们算了一笔账：图书馆最重要的产出是借阅量，只要辞退高薪专业馆员、换成廉价助理，
-          <br />
-          再把省下来的工资全拿去买新书——花同样的钱，不是能产出更多借阅量吗？
-        </>,
-        <>
-          听起来再合理不过。政治学者 Aaron Wildavsky 却提醒过我们：
-          <br />
-          <b>效率从不告诉你该去哪儿，只告诉你怎样最省力地到那儿。</b>
-        </>,
-        <>
-          效率表面上只是一道小学生都会算的除法题：<b>产出（Output）÷ 投入（Input）</b>。
-          <br />
-          可只要一落到真实公共政策里，<b>什么算产出、什么算投入、算谁的账</b>，立刻就会吵翻天。
-        </>,
-        <>今天，清溪镇的教育预算见底了——不如坐到镇上的预算桌前，亲手算一算这笔效率账。</>,
-      ],
-      cta: '…坐上清溪镇预算桌 →',
-    },
-  },
-  { id: 'eff-ledger', dot: 2, label: '翻面账本', kind: 'eff-ledger' },
-  {
-    id: 'eff-between-market',
-    dot: 3,
-    label: '交给市场',
-    kind: 'text',
-    data: {
-      peep: { kind: 'optimizer', mood: 'neutral', facing: 'right' },
-      lines: [
-        <>靠镇里开会算账，连「什么算投入、什么算产出」都吵不齐。</>,
-        <>
-          于是顾问提出一个现实教育政策里很常见的办法：<b>发「择校券」，放开民办特色校自由竞争</b>。
-        </>,
-        <>让每个家庭自己选想要的产出，让学校竞争自己找到最省力有效的做法——先来试试看。</>,
-      ],
-      cta: '发下择校券试试 →',
-    },
-  },
-  { id: 'eff-voucher', dot: 3, label: '择校券', kind: 'eff-voucher' },
-  { id: 'eff-principal', dot: 4, label: '民办校长', kind: 'eff-principal' },
-  {
-    id: 'eff-between-bucket',
-    dot: 5,
-    label: '漏水的水桶',
-    kind: 'text',
-    data: {
-      peep: { kind: 'fragile', mood: 'neutral', facing: 'right' },
-      lines: [
-        <>看来没有公共规则和信任托底，市场竞争很容易把人推向捷径。</>,
-        <>
-          可每当有人提出「收均衡税、补贴山脚薄弱校与贫困生」，总会听见一句警告：
-          <br />
-          <b>“那就像用一只漏水的水桶搬钱——想要公平，就必然拖垮效率。”</b>
-        </>,
-        <>真的是这样吗？不如把账本拆成两面，再把时间拉长到十年看看。</>,
-      ],
-      cta: '翻开两张账单与十年账 →',
-    },
-  },
-  { id: 'eff-bucket', dot: 5, label: '十年账本', kind: 'eff-bucket' },
-  { id: 'eff-desk', dot: 6, label: '预算桌', kind: 'eff-desk' },
-  { id: 'eff-ending', dot: 7, label: '结语', kind: 'eff-ending', dark: true },
-];
-
 const FAIRNESS_SANDBOX_IDX = FAIRNESS_SLIDES.findIndex((s) => s.id === 'circle-sandbox');
 const NUMBERS_SANDBOX_IDX = NUMBERS_SLIDES.findIndex((s) => s.id === 'numbers-circle-sandbox');
 const SCHOOL_CAMPAIGN_IDX = SCHOOL_SLIDES.findIndex((s) => s.id === 'school-campaign');
-const EFFICIENCY_DESK_IDX = EFFICIENCY_SLIDES.findIndex((s) => s.id === 'eff-desk');
 
 const FAIRNESS_NAV_DOTS = [
   { dot: 1, slideIdx: 1 },
@@ -466,16 +374,6 @@ const SCHOOL_NAV_DOTS = [
   { dot: 9, slideIdx: 12 },
 ];
 
-const EFFICIENCY_NAV_DOTS = [
-  { dot: 1, slideIdx: 1 },
-  { dot: 2, slideIdx: 2 },
-  { dot: 3, slideIdx: 4 },
-  { dot: 4, slideIdx: 5 },
-  { dot: 5, slideIdx: 7 },
-  { dot: 6, slideIdx: 8 },
-  { dot: 7, slideIdx: 9 },
-];
-
 const STAGE_W = 960;
 const STAGE_H = 540;
 const FOOTER_H = 54;
@@ -510,7 +408,7 @@ function attachLightDismissFallback(dialog: HTMLDialogElement | null) {
 }
 
 export function App() {
-  const [activeView, setActiveView] = useState<'hub' | EpisodeId>(() => readEpisodeFromHash());
+  const [activeView, setActiveView] = useState<'hub' | PlayableEpisodeId>(() => readEpisodeFromHash());
   const [slideIdx, setSlideIdx] = useState(0);
 
   // 第 1 篇状态（公平）
@@ -531,28 +429,23 @@ export function App() {
   const activeEpisode = EPISODES.find(({ id }) => id === activeView);
   const coverEpisode = slideIdx === 0 ? activeEpisode : undefined;
   const activeSlides =
-    activeView === 'efficiency'
-      ? EFFICIENCY_SLIDES
-      : activeView === 'school'
-        ? SCHOOL_SLIDES
-        : activeView === 'numbers'
-          ? NUMBERS_SLIDES
-          : FAIRNESS_SLIDES;
+    activeView === 'school'
+      ? SCHOOL_SLIDES
+      : activeView === 'numbers'
+        ? NUMBERS_SLIDES
+        : FAIRNESS_SLIDES;
   const activeNavDots =
-    activeView === 'efficiency'
-      ? EFFICIENCY_NAV_DOTS
-      : activeView === 'school'
-        ? SCHOOL_NAV_DOTS
-        : activeView === 'numbers'
-          ? NUMBERS_NAV_DOTS
-          : FAIRNESS_NAV_DOTS;
+    activeView === 'school'
+      ? SCHOOL_NAV_DOTS
+      : activeView === 'numbers'
+        ? NUMBERS_NAV_DOTS
+        : FAIRNESS_NAV_DOTS;
   const currentSlide = activeView === 'hub' ? null : activeSlides[slideIdx] ?? activeSlides[0];
   const isEndingSlide = Boolean(
     currentSlide &&
       (currentSlide.kind === 'ending' ||
         currentSlide.kind === 'numbers-ending' ||
-        currentSlide.kind === 'school-ending' ||
-        currentSlide.kind === 'eff-ending'),
+        currentSlide.kind === 'school-ending'),
   );
   const happyEndingCanvas =
     isEndingSlide && (endingStage === 'pearl' || endingStage === 'finale');
@@ -613,7 +506,7 @@ export function App() {
     }
   }
 
-  function openEpisode(ep: EpisodeId, opts?: { scratch?: boolean }) {
+  function openEpisode(ep: PlayableEpisodeId, opts?: { scratch?: boolean }) {
     startMusic();
     commitTransition(() => {
       setActiveView(ep);
@@ -865,48 +758,6 @@ export function App() {
                   onBackToCampaign={() => goTo(SCHOOL_CAMPAIGN_IDX, { scratch: true, reset: true })}
                   onRestart={handleRestart}
                   onCompareCakeNumbers={() => openEpisode('numbers', { scratch: true })}
-                  onNextEpisode={() => openEpisode('efficiency', { scratch: true })}
-                  onBackToHub={openHub}
-                  onStageChange={setEndingStage}
-                />
-              )}
-            </>
-          )}
-
-          {/* ================= 第 3 篇：谁的效率（清溪镇教育篇） ================= */}
-          {activeView === 'efficiency' && currentSlide && (
-            <>
-              {currentSlide.kind === 'text' && (
-                <TextSlide key={`${currentSlide.id}-${runKey}`} data={currentSlide.data} onNext={nextSlide} />
-              )}
-
-              {currentSlide.kind === 'eff-ledger' && (
-                <EffLedgerScene key={`eff-ledger-${runKey}`} onFinish={nextSlide} />
-              )}
-
-              {currentSlide.kind === 'eff-voucher' && (
-                <EffVoucherScene key={`eff-voucher-${runKey}`} onFinish={nextSlide} />
-              )}
-
-              {currentSlide.kind === 'eff-principal' && (
-                <EffPrincipalScene key={`eff-principal-${runKey}`} onFinish={nextSlide} />
-              )}
-
-              {currentSlide.kind === 'eff-bucket' && (
-                <EffBucketScene key={`eff-bucket-${runKey}`} onFinish={nextSlide} />
-              )}
-
-              {currentSlide.kind === 'eff-desk' && (
-                <EffBudgetDeskScene key={`eff-desk-${runKey}`} onFinish={nextSlide} />
-              )}
-
-              {currentSlide.kind === 'eff-ending' && (
-                <EffEndingScene
-                  key={`eff-ending-${runKey}`}
-                  onBackToDesk={() => goTo(EFFICIENCY_DESK_IDX, { scratch: true })}
-                  onRestart={handleRestart}
-                  onOpenFairness={() => openEpisode('fairness', { scratch: true })}
-                  onOpenSchool={() => openEpisode('school', { scratch: true })}
                   onBackToHub={openHub}
                   onStageChange={setEndingStage}
                 />
