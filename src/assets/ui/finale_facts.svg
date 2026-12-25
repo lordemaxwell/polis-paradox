@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 310">
+  <rect width="640" height="310" rx="14" fill="#FAF6EC"/>
+  <!-- Soft studio floor shadow -->
+  <ellipse cx="320" cy="272" rx="224" ry="18" fill="#E6DEC9"/>
+
+  <!-- Left geometric Peep peering with magnifier / frame -->
+  <g transform="translate(122 222)" stroke="#262626" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="-8" y1="22" x2="-10" y2="38"/>
+    <line x1="8" y1="22" x2="10" y2="38"/>
+    <rect x="-22" y="-22" width="44" height="44" rx="7" fill="#4B8BE6"/>
+    <circle cx="-6" cy="-4" r="2.6" fill="#262626" stroke="none"/>
+    <circle cx="8" cy="-4" r="2.6" fill="#262626" stroke="none"/>
+    <path d="M-4 8q6 4 12 0" fill="none"/>
+  </g>
+
+  <!-- Right geometric Circle Peep -->
+  <g transform="translate(520 222)" stroke="#262626" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="-8" y1="22" x2="-10" y2="38"/>
+    <line x1="8" y1="22" x2="10" y2="38"/>
+    <circle cx="0" cy="0" r="23" fill="#F4B936"/>
+    <circle cx="-8" cy="-4" r="2.6" fill="#262626" stroke="none"/>
+    <circle cx="6" cy="-4" r="2.6" fill="#262626" stroke="none"/>
+    <path d="M-8 8q6 4 12 0" fill="none"/>
+  </g>
+
+  <!-- Tribute to Deborah Stone p. 316 Filing Cabinet of Facts -->
+  <g transform="translate(194 34)" stroke="#262626" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Cabinet side bevel -->
+    <polygon points="0,12 24,0 24,230 0,242" fill="#D5CCB8"/>
+    <!-- Cabinet front body -->
+    <rect x="24" y="0" width="228" height="230" rx="6" fill="#EDE6D6"/>
+
+    <!-- Row 1 -->
+    <rect x="34" y="10" width="98" height="62" rx="4" fill="#FFFDF8"/>
+    <rect x="142" y="10" width="98" height="62" rx="4" fill="#FFFDF8"/>
+    <!-- Row 2 -->
+    <rect x="34" y="82" width="98" height="62" rx="4" fill="#FFFDF8"/>
+    <rect x="142" y="82" width="98" height="62" rx="4" fill="#FFFDF8"/>
+    <!-- Row 3 -->
+    <rect x="34" y="154" width="98" height="66" rx="4" fill="#FFFDF8"/>
+    <rect x="142" y="154" width="98" height="66" rx="4" fill="#FFF6C9"/>
+
+    <!-- Label frames -->
+    <g fill="#262626" stroke="none" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei UI',sans-serif" font-weight="900">
+      <rect x="44" y="18" width="78" height="24" rx="3" fill="#E3EEFD" stroke="#262626" stroke-width="1.6"/>
+      <text x="83" y="34.5" font-size="11.5" fill="#1F4E8C">我们的事实</text>
+
+      <rect x="152" y="18" width="78" height="24" rx="3" fill="#FCE5E8" stroke="#262626" stroke-width="1.6"/>
+      <text x="191" y="34.5" font-size="11.5" fill="#9E2132">他们的事实</text>
+
+      <rect x="44" y="90" width="78" height="24" rx="3" fill="#EEF2F5" stroke="#262626" stroke-width="1.6"/>
+      <text x="83" y="106.5" font-size="11.5" fill="#3C4552">中性事实</text>
+
+      <rect x="152" y="90" width="78" height="24" rx="3" fill="#FFF0C2" stroke="#262626" stroke-width="1.6"/>
+      <text x="191" y="106.5" font-size="11.5" fill="#7A5200">未经证实</text>
+
+      <rect x="44" y="162" width="78" height="24" rx="3" fill="#E4F6EF" stroke="#262626" stroke-width="1.6"/>
+      <text x="83" y="178.5" font-size="11.5" fill="#18664E">可争议事实</text>
+
+      <rect x="152" y="162" width="78" height="24" rx="3" fill="#FFE863" stroke="#262626" stroke-width="1.6"/>
+      <text x="191" y="178.5" font-size="11.5" fill="#262626">铁板钉钉？</text>
+    </g>
+
+    <!-- Drawer handles -->
+    <g fill="none" stroke="#262626" stroke-width="2.6">
+      <path d="M68 55h30M176 55h30M68 127h30M176 127h30M68 202h30M176 202h30"/>
+    </g>
+  </g>
+
+  <!-- Subtle camera frame corners around the cabinet -->
+  <path fill="none" stroke="#E04658" stroke-width="4" stroke-linecap="round"
+        d="M174 52V24h28M468 52V24h-28M174 246v28h28M468 246v28h-28"/>
+</svg>

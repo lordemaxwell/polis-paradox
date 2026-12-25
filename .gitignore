@@ -7,6 +7,9 @@ node_modules
 dist
 dist-ssr
 *.local
+liberty-table/table.html
+liberty-table/session/
+liberty-table/tools/*.exe
 
 # Editor directories and files
 .vscode/*
@@ -21,3 +24,9 @@ dist-ssr
 # OS metadata
 .DS_Store
 Thumbs.db
+
+# Local scratch and design/handoff artifacts
+icon-previews/
+dancingdog/
+EFFICIENCY_HANDOFF.md
+EFFICIENCY_REDESIGN_BRIEF.md

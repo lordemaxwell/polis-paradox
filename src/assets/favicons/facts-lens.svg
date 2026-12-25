@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <g stroke="#262626" stroke-linecap="round" stroke-linejoin="round">
+    <!-- 取景框四角 -->
+    <path fill="none" stroke="#E04F3E" stroke-width="5" d="M12 30V15h15M84 30V15H69M12 66v15h15M84 66v15H69"/>
+    <!-- 左侧蓝方块小人 -->
+    <rect x="20" y="37" width="24" height="24" rx="4" fill="#4B8BE6" stroke-width="2.6"/>
+    <!-- 右侧黄圆球小人 -->
+    <circle cx="63" cy="49" r="13" fill="#F4B936" stroke-width="2.6"/>
+    <!-- 表情 -->
+    <g fill="#262626" stroke="none">
+      <circle cx="28" cy="47" r="2"/>
+      <circle cx="36" cy="47" r="2"/>
+      <path d="M27 54h10" stroke="#262626" stroke-width="2" fill="none"/>
+      <circle cx="59" cy="47" r="2"/>
+      <circle cx="67" cy="47" r="2"/>
+      <circle cx="63" cy="54" r="2.2"/>
+    </g>
+    <!-- 中心红录点 -->
+    <circle cx="75" cy="24" r="4" fill="#E04F3E" stroke="none"/>
+  </g>
+</svg>

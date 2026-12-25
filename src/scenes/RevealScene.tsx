@@ -63,9 +63,9 @@ export function RevealScene({ score, onContinue }: RevealSceneProps) {
 
       {/* 底部悬念衔接 + 手绘墨线椭圆大按钮 */}
       <div className="reveal-footer">
-        <p>那么，让这五种人围成一个大圆圈，用同一条公平规则一起生活…</p>
+        <p>认识了这五位镇民——把同一块 12 份蛋糕端上长桌，门外还站着一位新邻居，换不同标准来切…</p>
         <HandButton variant="outline" size="lg" onClick={onContinue}>
-          ……会发生什么呢？ →
+          试试十把公平尺 →
         </HandButton>
       </div>
     </div>

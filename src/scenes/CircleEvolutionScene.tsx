@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { HandButton } from '../components/HandButton';
 import { TournamentCanvas, type TournamentCanvasHandle } from '../components/TournamentCanvas';
 import {
+  SANDBOX_CRITERIA_PRESETS,
   allSpecies,
   characterByKind,
   characterReveals,
@@ -9,7 +10,7 @@ import {
   createCircle,
   distributeCircle,
   eliminateCircle,
-  getCircleFunding,
+  getCircleFundingPreview,
   reproduceCircle,
   type CirclePolicy,
   type CircleState,
@@ -58,7 +59,7 @@ const introductions: Record<CircleMode, string> = {
   merit: '把净蛋糕按考核权重分配。产量越高权重越大，部分角色还有额外的指标优势。',
   aid: '先划出均分份额，再从余量里发补贴。看看谁最后领到了补贴。',
   strict_aid: '沿用上一节的分配规则，只提高审核强度。看看冒领、误拒和行政成本如何变化。',
-  sandbox: '设置分配规则和开局人数，观察每一代的产出、分配和人员变化。',
+  sandbox: '一键套用书上全部公平标准，或自由组合滑杆与开关，观察 25 人圆圈的长期收益与人群演化。',
 };
 
 function getNarration(
@@ -82,8 +83,14 @@ function getNarration(
     return (
       <>
         {mode === 'equal' && <>每人分到 <b>{formatAmount(circle.agents[0].share)}</b> 份。 </>}
-        烤出 {formatAmount(stats.grossCake)} 份，分出 <b>{formatAmount(cakeTotal)}</b> 份。
+        烤出 {formatAmount(stats.grossCake)} 份，实发 <b>{formatAmount(cakeTotal)}</b> 份，
         <b>{stats.fedCount} / {circle.agents.length}</b> 人吃饱。
+        {stats.ruleEffectNote && (
+          <>
+            <br />
+            {stats.ruleEffectNote}。
+          </>
+        )}
         {(mode === 'aid' || mode === 'strict_aid' || stats.adminLoss > 0) && (
           <>
             <br />
@@ -128,6 +135,7 @@ export function CircleEvolutionScene({ mode, prediction, onContinue }: CircleEvo
 
   const canvasRef = useRef<TournamentCanvasHandle>(null);
   const [policy, setPolicy] = useState<CirclePolicy>(initialPolicy);
+  const [activePresetId, setActivePresetId] = useState<string | null>(mode === 'sandbox' ? 'balance' : null);
   const [counts, setCounts] = useState<Record<MainSpecies, number>>(DEFAULT_COUNTS);
   const [circle, setCircle] = useState<CircleState>(() => createCircle(DEFAULT_COUNTS));
   const [busy, setBusy] = useState(false);
@@ -152,7 +160,7 @@ export function CircleEvolutionScene({ mode, prediction, onContinue }: CircleEvo
       const next = distributeCircle(circle, policy);
       canvasRef.current.playSweep(
         {
-          scores: next.agents.map((a) => a.score),
+          scores: next.agents.map((a) => Math.round(a.score * 100) / 100),
           moods: next.agents.map((a) => a.mood),
           disguised: next.agents.map((a) => a.disguised),
         },
@@ -232,10 +240,25 @@ export function CircleEvolutionScene({ mode, prediction, onContinue }: CircleEvo
     });
   }
 
-  const funding = getCircleFunding(policy);
+  function applySandboxPreset(presetId: string, nextPolicy: CirclePolicy) {
+    playSound('toggle');
+    setActivePresetId(presetId);
+    handleReset(counts, { ...nextPolicy });
+  }
+
+  function updateCustomPolicy(patch: Partial<CirclePolicy>) {
+    setAutoStepsLeft(0);
+    setActivePresetId(null);
+    setPolicy((prev) => ({ ...prev, ...patch }));
+  }
+
+  const funding = getCircleFundingPreview(policy, circle.agents);
   const lastFunding = circle.stats.funding;
-  const fundingText = ({ floor, merit, aid, lottery }: typeof funding) =>
-    `均分 ${formatAmount(floor * 100)}% · 补贴 ${formatAmount(aid * 100)}% · 功绩 ${formatAmount(merit * 100)}% · 抽签 ${formatAmount(lottery * 100)}%`;
+  const showRoundFunding = circle.phase !== 'ready' && lastFunding !== null;
+  const fixedWeights = Boolean(policy.pureOutputMerit || policy.competition || policy.rankBias === 100);
+  const activePreset = SANDBOX_CRITERIA_PRESETS.find((p) => p.id === activePresetId);
+  const fundingText = ({ floor, merit, aid, lottery, voting }: typeof funding) =>
+    `均分 ${formatAmount(floor * 100)}% · 补贴 ${formatAmount(aid * 100)}% · 加权池 ${formatAmount(merit * 100)}% · 抽签 ${formatAmount(lottery * 100)}% · 投票 ${formatAmount(voting * 100)}%`;
 
   const narration = getNarration(mode, circle, prediction, liveCounts);
   const canProceed = mode === 'sandbox' ? true : circle.generation >= 1;
@@ -271,75 +294,146 @@ export function CircleEvolutionScene({ mode, prediction, onContinue }: CircleEvo
         </div>
 
         <div className="ring-legend">
-          {characterReveals.map((c) => (
-            <button
-              key={c.kind}
-              type="button"
-              className={`ring-legend-item ${hoveredKind === c.kind ? 'ring-legend-item--hot' : ''}`}
-              style={{ color: c.color }}
-              onMouseEnter={() => {
-                setHoveredKind(c.kind);
-                playSound('hover');
-              }}
-              onMouseLeave={() => setHoveredKind((cur) => (cur === c.kind ? null : cur))}
-            >
-              ● {c.name} {liveCounts[c.kind]}
-            </button>
-          ))}
+          {characterReveals.map((c) => {
+            const avgShare = circle.stats.speciesAvgShare[c.kind];
+            const avgPayoff = circle.stats.speciesAvgPayoff?.[c.kind] ?? null;
+            return (
+              <button
+                key={c.kind}
+                type="button"
+                className={`ring-legend-item ${hoveredKind === c.kind ? 'ring-legend-item--hot' : ''}`}
+                style={{ color: c.color }}
+                title={avgShare === null ? undefined : `人均 ${formatAmount(avgShare)} 份${avgPayoff === null ? '' : `，人均口味收益 ${formatAmount(avgPayoff)}`}`}
+                onMouseEnter={() => {
+                  setHoveredKind(c.kind);
+                  playSound('hover');
+                }}
+                onMouseLeave={() => setHoveredKind((cur) => (cur === c.kind ? null : cur))}
+              >
+                ● {c.name} {liveCounts[c.kind]}
+                {avgShare !== null && (
+                  <small className="ring-legend-avg">
+                    均{avgShare.toFixed(2)}份{avgPayoff === null ? '' : ` / ${avgPayoff.toFixed(2)}分`}
+                  </small>
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {/* 右半屏：与原版 4_Slides_Evolution.js 一致的极简叙事 + 3 颗垂直手绘长按钮 */}
-      <div className="tournament-right">
-        <p className="circle-narration" aria-live="polite">
-          {narration}
+      <div className={`tournament-right ${mode === 'sandbox' ? 'tournament-right--sandbox' : ''}`}>
+        <p className={`circle-narration ${mode === 'sandbox' ? 'circle-narration--compact' : ''}`} aria-live="polite">
+          {mode === 'sandbox' && circle.generation === 0 && circle.phase === 'ready' && activePreset
+            ? (
+              <>
+                当前套用 <b>「{activePreset.label}」</b>。{activePreset.hint}。
+              </>
+            )
+            : narration}
         </p>
 
         {mode === 'sandbox' ? (
           <div className="sandbox-controls-clean">
+            <div className="sandbox-preset-strip" role="group" aria-label="一键套用书上公平标准">
+              {SANDBOX_CRITERIA_PRESETS.map((preset) => {
+                const isOn = activePresetId === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    className={`sandbox-preset-chip sandbox-preset-chip--${preset.dim} ${isOn ? 'sandbox-preset-chip--on' : ''}`}
+                    aria-pressed={isOn}
+                    title={preset.hint}
+                    onClick={() => applySandboxPreset(preset.id, preset.policy)}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+
             <div className="sandbox-sliders">
               {(
                 [
                   ['floor', '均分占总量'],
                   ['merit', '考核加权强度'],
-                  ['aid', '补贴占均分后余量'],
+                  ['aid', '补贴占余量'],
                   ['audit', '审核严度'],
                 ] as const
               ).map(([key, label]) => (
                 <label className="clean-slider" key={key}>
                   <span>
-                    {label} <b>{policy[key]}%</b>
+                    {label} <b>{key === 'merit' && fixedWeights ? '固定' : `${policy[key]}%`}</b>
                   </span>
                   <input
                     type="range"
                     min={0}
                     max={100}
                     value={policy[key]}
-                    onChange={(e) => {
-                      setAutoStepsLeft(0);
-                      setPolicy({ ...policy, [key]: Number(e.target.value) });
-                    }}
+                    disabled={key === 'merit' && fixedWeights}
+                    onChange={(e) => updateCustomPolicy({ [key]: Number(e.target.value) })}
                   />
                 </label>
               ))}
-              <label className="clean-check">
+            </div>
+
+            <div className="sandbox-switches" role="group" aria-label="附加公平机制开关">
+              <label className="clean-check-pill">
+                <input
+                  type="checkbox"
+                  checked={Boolean(policy.excludeOutsiders)}
+                  onChange={(e) => updateCustomPolicy({ excludeOutsiders: e.target.checked })}
+                />
+                <span>成员门槛</span>
+              </label>
+              <label className="clean-check-pill">
+                <input
+                  type="checkbox"
+                  checked={(policy.rankBias ?? 0) > 0}
+                  onChange={(e) => updateCustomPolicy({ rankBias: e.target.checked ? 100 : 0 })}
+                />
+                <span>资历等级</span>
+              </label>
+              <label className="clean-check-pill">
+                <input
+                  type="checkbox"
+                  checked={Boolean(policy.groupQuota)}
+                  onChange={(e) => updateCustomPolicy({ groupQuota: e.target.checked })}
+                />
+                <span>群体配额</span>
+              </label>
+              <label className="clean-check-pill">
+                <input
+                  type="checkbox"
+                  checked={Boolean(policy.valueTailor)}
+                  onChange={(e) => updateCustomPolicy({ valueTailor: e.target.checked })}
+                />
+                <span>主观价值</span>
+              </label>
+              <label className="clean-check-pill">
                 <input
                   type="checkbox"
                   checked={policy.lottery}
-                  onChange={(e) => {
-                    setAutoStepsLeft(0);
-                    setPolicy({ ...policy, lottery: e.target.checked });
-                  }}
+                  onChange={(e) => updateCustomPolicy({ lottery: e.target.checked })}
                 />
-                <span>补贴后余量的 45% 用于抽签</span>
+                <span>随机抽签</span>
+              </label>
+              <label className="clean-check-pill">
+                <input
+                  type="checkbox"
+                  checked={Boolean(policy.voting)}
+                  onChange={(e) => updateCustomPolicy({ voting: e.target.checked })}
+                />
+                <span>多数投票</span>
               </label>
             </div>
 
-            <div className="plate-meta" aria-live="polite">
-              <p>计划分配　{fundingText(funding)}</p>
-              {lastFunding && <p>最近实发　{fundingText(lastFunding)}</p>}
+            <div className="plate-meta sandbox-funding-meta" aria-live="polite">
+              <span>{showRoundFunding ? '本轮实发' : '下轮预算'} · {fundingText(showRoundFunding ? lastFunding : funding)}</span>
             </div>
-            <p className="plate-meta">开局人数 · 修改后重跑</p>
+
             <div className="sandbox-pop-tweak">
               {characterReveals.map((c) => (
                 <div className="pop-chip" key={c.kind}>

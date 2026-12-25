@@ -1,10 +1,8 @@
-import {
-  ConclusionSequence,
-  type ConclusionStage,
-} from '../components/ConclusionSequence';
+import { ConclusionSequence, type ConclusionStage } from '../components/ConclusionSequence';
+import { PolygonBadge } from '../components/PolygonBadge';
 
 interface EffEndingSceneProps {
-  onBackToDesk: () => void;
+  onBackToSandbox: () => void;
   onRestart: () => void;
   onOpenFairness: () => void;
   onOpenSchool: () => void;
@@ -12,56 +10,35 @@ interface EffEndingSceneProps {
   onStageChange?: (stage: ConclusionStage) => void;
 }
 
-function FractionFlipIconSvg() {
+function CliffBufferIcon() {
   return (
-    <svg width="88" height="66" viewBox="0 0 92 70" aria-hidden="true">
-      <g stroke="#262626" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" fill="none">
-        <rect x="14" y="8" width="64" height="20" rx="5" fill="#EAF6F2" />
-        <text x="46" y="22" textAnchor="middle" fill="#1F8A70" stroke="none" fontSize="11.5" fontWeight="900">
-          Output
-        </text>
-        <path d="M12 35 H80" strokeWidth="3" />
-        <rect x="14" y="42" width="64" height="20" rx="5" fill="#FFF6E5" />
-        <text x="46" y="56" textAnchor="middle" fill="#D9820B" stroke="none" fontSize="11.5" fontWeight="900">
-          Input
-        </text>
-      </g>
-    </svg>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+      <PolygonBadge species="square" mood="happy" size={42} />
+      <PolygonBadge species="triangle" mood="sad" size={40} />
+    </div>
   );
 }
 
-function TrustContractIconSvg() {
+function TrustHaloIcon() {
   return (
-    <svg width="88" height="66" viewBox="0 0 92 70" aria-hidden="true">
-      <g stroke="#262626" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" fill="none">
-        <path d="M22 52 H70" />
-        <path d="M46 16 V52" />
-        <path d="M20 28 L72 22" strokeWidth="2.8" />
-        <circle cx="46" cy="25" r="3.8" fill="#FFE863" />
-        <path d="M20 28 L13 42 H27 Z" fill="#FFE863" />
-        <path d="M72 22 L65 36 H79 Z" fill="#EAF6F2" />
-      </g>
-    </svg>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+      <PolygonBadge species="hexagon" mood="happy" size={44} />
+      <PolygonBadge species="pentagon" mood="smug" size={38} />
+    </div>
   );
 }
 
-function LeakySeedlingIconSvg() {
+function SproutGrowthIcon() {
   return (
-    <svg width="88" height="66" viewBox="0 0 92 70" aria-hidden="true">
-      <g stroke="#262626" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" fill="none">
-        <path d="M24 14 L54 14 L49 38 L29 38 Z" fill="#E8F4FA" />
-        <path d="M39 42 Q36 48 39 50 Q42 48 39 42 Z" fill="#4089DD" stroke="none" />
-        <path d="M58 58 V40" stroke="#1F8A70" strokeWidth="2.6" />
-        <path d="M58 46 C 58 37, 68 35, 72 40 C 68 46, 62 47, 58 46 Z" fill="#66C2A8" stroke="#1F8A70" strokeWidth="2" />
-        <path d="M58 49 C 56 42, 48 41, 46 46 C 50 50, 54 50, 58 49 Z" fill="#66C2A8" stroke="#1F8A70" strokeWidth="2" />
-        <path d="M22 58 H74" stroke="#888888" strokeWidth="2" />
-      </g>
-    </svg>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+      <PolygonBadge species="sprout" mood="happy" size={40} />
+      <PolygonBadge species="circle" mood="happy" size={42} />
+    </div>
   );
 }
 
 export function EffEndingScene({
-  onBackToDesk,
+  onBackToSandbox,
   onRestart,
   onOpenFairness,
   onOpenSchool,
@@ -71,69 +48,69 @@ export function EffEndingScene({
   return (
     <ConclusionSequence
       onStageChange={onStageChange}
-      introLead="刚才在清溪镇算过的这几笔账，向我们揭示了看懂「效率」必须牢记的三件事："
+      introLead="刚刚走完多边形小镇的 9 个小实验，我们亲手拆开了关于「效率」最反直觉的三重真相："
       lessons={[
         {
+          color: '#3255BC',
+          title: '1. 压到 100% 不是高效，局部最优反而锁死全局',
+          body: (
+            <>
+              剪掉慢吞吞的小三角能让报表瞬间飘绿，剪掉最后 20% 看似“摸鱼”的空闲却会撞上排队悬崖；而在布雷斯悖论里，免费多修一条 0 步捷径，反而让所有理性的小家伙一起变慢。
+            </>
+          ),
+          icon: <CliffBufferIcon />,
+        },
+        {
+          color: '#5C3EB8',
+          title: '2. 市场能凭空放大产出，却靠“不产星”的底座托举',
+          body: (
+            <>
+              自愿交换不需多造一份资源就能让总幸福翻三倍；可只要混进 20% 空壳骗子，信任雪崩就会把 100% 交易冻死。质检、契约与公共信任看似纯支出，实则是效率最高的杠杆。
+            </>
+          ),
+          icon: <TrustHaloIcon />,
+        },
+        {
           color: '#1F8A70',
-          title: '1. 效率看着是 Output ÷ Input，分子分母却藏着立场',
+          title: '3. 把账本拉长十年，今天的「漏水」常常是明天的复利',
           body: (
             <>
-              财政表上的“工资支出”翻过来就是本地家庭的收入；省下的“重复小校”可能转嫁成孩子的漫长通勤。算式本身并不中立，怎么划定投入与产出，先是政治选择。
+              只看第 1 轮，用漏水管道浇灌角落的小圆芽确实亏了 20%；可一旦小芽长出小短腿连进整座网络，长期复利会远远甩开一滴不漏的短视方案。
             </>
           ),
-          icon: <FractionFlipIconSvg />,
-        },
-        {
-          color: '#D99B00',
-          title: '2. 市场能放大交换价值，却离不开公共规则与信任',
-          body: (
-            <>
-              自愿匹配确实能让同样资源产生更高满足；但在缺乏底线的竞争里，掐尖、换壳「火箭班」与搭便车会逼退良心。失去公共信任，连一根香蕉之外的长期托付都难以成立。
-            </>
-          ),
-          icon: <TrustContractIconSvg />,
-        },
-        {
-          color: '#E04658',
-          title: '3. 平等与效率并非天生宿敌，时间会改写账本',
-          body: (
-            <>
-              我们既是想省税的消费者，也是会受影响的家长与劳动者。短期看着像“漏水”的教育均等化投入，拉长到十年，往往是在培养最厚实的社会总产出。
-            </>
-          ),
-          icon: <LeakySeedlingIconSvg />,
+          icon: <SproutGrowthIcon />,
         },
       ]}
       caveat={
         <>
-          当然，现实里的教育财政与市场监管还要面对区域差异、人口流动与信息成本等更复杂的条件。然而，我们别忘了…
+          真实世界比多边形小镇更辽阔，还有人口流动、技术跃迁与代际差异交织其中。然而，我们别忘了…
         </>
       }
       pearlLead={
         <>
-          如果说要从关于「效率」的层层账本里，
+          如果说要从关于「效率」的九次反转里，
           <br />
-          选出一枚最闪亮的珍珠为我们所用，那就是这个：
+          挑出一枚最值得随身携带的珍珠，那就是这个：
         </>
       }
       pearlHeadline={
-        <b>效率从不替我们决定要去向何方；真正重要的，是共同决定哪些人不能在“省力”的路上被落下。</b>
+        <b>真正的效率不是把人逼到极限的算术题，而是让一群彼此牵连的普通人，有余地、有信任、也有时间一起长大。</b>
       }
       pearlParagraphs={[
         <>
-          正如政治学者 Aaron Wildavsky 所说，效率只关心怎样用最少的力气到达目的地，却从不回答目的地在哪儿。在教育里，如果只盯着今年报表上最漂亮的那串数字，很容易把通勤的孩子、放学没人照看的家庭和需要慢一点成长的人，顺手划进“冗余成本”。
+          我们当然珍惜效率——没有人喜欢白费力气，也没人拒绝自愿交换带来的惊喜。可当我们把效率简化成一张只看今年、只算局部的冷硬除法表时，很容易顺手把缓冲当浪费、把质检当累赘、把还没长出腿的小圆芽当成包袱。
         </>,
         <>
-          我们并不反对效率，也不必妖魔化市场——自由选择与精打细算都很有价值。只是别忘了：<b>市场本身也是一件靠规则和信任撑起来的公共品</b>，而对弱者的长期投入，往往正是把整座社区蛋糕做大的源泉。
+          正如政治学者 Aaron Wildavsky 所提醒的：<b>效率从不替我们决定要去向何方</b>。拆掉纽约 42 街的拥堵捷径、护住医院最后 15% 的空床、用看似“漏水”的投入去浇灌一代孩子的成长——这些在短期账本上显得笨拙的留白，恰恰撑起了整座社会最持久的活力。
         </>,
         <>
-          所以，下一次再听到有人拿出斩钉截铁的“降本增效”方案，不妨先多问三句：分子里装了谁的产出？分母里藏了谁的代价？这笔账算的是今年，还是十年？当我们重新把活生生的人放回算式里…
+          所以，下次再听见斩钉截铁的“最优解”时，不妨回头看看画布角落里的小三角、小圆芽，和那圈透明的信任光环。当我们懂得为系统和人留出呼吸的空间…
         </>,
       ]}
       pearlCta="所有人发现了…"
-      finaleLine="…算清成本之后，依然把人留在账本里的美"
-      finaleImageAlt="公共教育与社区图书馆档案照片槽位"
-      finalePlaceholderNote="待置入清溪镇 / 公共教育真实纪实照片（建议 2:1 横图）"
+      finaleLine="…留一点余地，反而走得更远的美"
+      finaleImageAlt="公共空间与社区活力纪实照片槽位"
+      finalePlaceholderNote="待置入首尔清溪川 / 公共图书馆等真实纪实照片（建议 2:1 横图）"
       finaleCaption={
         <>
           “效率是一种比较工具，而不是终点本身。”
@@ -143,14 +120,14 @@ export function EffEndingScene({
       }
       creditsHeadline={
         <>
-          感谢你走完<b>《谁的效率》</b>！
+          感谢你走完<b>《效率的进化 · 多边形小镇》</b>！
           <br />
-          你可以回到清溪镇预算桌继续尝试不同组合，或重温「公平」与「数字」两篇。
+          你可以随时回到自由沙盒继续造陷阱、救小镇，或体验合集中的「公平」与「数字」篇。
         </>
       }
-      creditsNote="理论源自 Deborah Stone《政策悖论》Efficiency 一章 · 致敬 Nicky Case《信任的进化》 · 配乐 “Bleu” by Komiku (CC0)"
+      creditsNote="理论源自 Deborah Stone《政策悖论》Efficiency 一章 · 致敬 Nicky Case《Parable of the Polygons》《Crowds》《信任的进化》 · 配乐 “Bleu” by Komiku (CC0)"
       actions={[
-        { label: '回到清溪镇预算桌', variant: 'gold', onClick: onBackToDesk },
+        { label: '回到多边形小镇沙盒', variant: 'gold', onClick: onBackToSandbox },
         { label: '重温《公平的进化》', variant: 'subtle', onClick: onOpenFairness },
         { label: '重温《数字怎么说话》', variant: 'subtle', onClick: onOpenSchool },
         { label: '返回政策悖论合集', variant: 'subtle', onClick: onBackToHub },

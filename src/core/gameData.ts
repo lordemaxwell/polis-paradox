@@ -1,4 +1,5 @@
 import type { PeepKind, PeepMood } from '../components/Peep';
+import { PAYOFF_TOLERANCE, TABLE_ACTORS, computePayoff } from './fairnessCriteria';
 
 export type MainSpecies = Exclude<PeepKind, 'plain'>;
 export const allSpecies: MainSpecies[] = ['workhorse', 'fragile', 'sloth', 'optimizer', 'gambler'];
@@ -241,6 +242,20 @@ export interface CirclePolicy {
   aid: number;
   audit: number;
   lottery: boolean;
+  /** 成员资格门槛：末 5 个席位视作门外非成员，不参与本轮分配 */
+  excludeOutsiders?: boolean;
+  /** 等级资历倾斜（0-100%）：高资历席位按级别拿更大权重 */
+  rankBias?: number;
+  /** 群体板块均分：将均分池按存在的角色群体平均切块，少数派人均更高 */
+  groupQuota?: boolean;
+  /** 主观价值定制：按口味/需求匹配分配物，减少过敏与错配损耗 */
+  valueTailor?: boolean;
+  /** 各角色组投票给本组提案，过半组获得均分和功绩池的一部分 */
+  voting?: boolean;
+  /** 纯产出功绩：按实际烤饼量分配，不额外偏袒规则精的指标加分 */
+  pureOutputMerit?: boolean;
+  /** 相同起始工具下，按竞争实力瓜分剩余池 */
+  competition?: boolean;
 }
 
 export const circlePresets: Record<'equal' | 'merit' | 'aid' | 'strict_aid' | 'balance', { label: string; policy: CirclePolicy }> = {
@@ -251,12 +266,108 @@ export const circlePresets: Record<'equal' | 'merit' | 'aid' | 'strict_aid' | 'b
   balance: { label: '真实社会', policy: { floor: 30, merit: 45, aid: 30, audit: 45, lottery: false } },
 };
 
-export function getCircleFunding(policy: CirclePolicy, hasAidRecipients = true) {
+export interface SandboxPresetDef {
+  id: string;
+  label: string;
+  dim: 'baseline' | 'recipients' | 'items' | 'process';
+  hint: string;
+  policy: CirclePolicy;
+}
+
+export const SANDBOX_CRITERIA_PRESETS: SandboxPresetDef[] = [
+  {
+    id: 'equal',
+    label: '简单均分',
+    dim: 'baseline',
+    hint: '100% 人人平分，干多干少一个样',
+    policy: { floor: 100, merit: 0, aid: 0, audit: 0, lottery: false },
+  },
+  {
+    id: 'membership',
+    label: '成员门槛',
+    dim: 'recipients',
+    hint: '12 份餐桌实验扩大成员范围，这里试相反方向：前 20 席均分，末 5 席不参与分配',
+    policy: { floor: 100, merit: 0, aid: 0, audit: 0, lottery: false, excludeOutsiders: true },
+  },
+  {
+    id: 'merit',
+    label: '按功绩',
+    dim: 'recipients',
+    hint: '严格按实际烤饼产出分配，实干者拿最大份',
+    policy: { floor: 0, merit: 0, aid: 0, audit: 0, lottery: false, pureOutputMerit: true },
+  },
+  {
+    id: 'rank',
+    label: '按等级',
+    dim: 'recipients',
+    hint: '按席位资历高低分配，同级相等、跨级不等',
+    policy: { floor: 0, merit: 0, aid: 0, audit: 0, lottery: false, rankBias: 100 },
+  },
+  {
+    id: 'group',
+    label: '按群体',
+    dim: 'recipients',
+    hint: '仍在场的群体各拿等份，组内再均分，人数少的组人均份额更高',
+    policy: { floor: 100, merit: 0, aid: 0, audit: 0, lottery: false, groupQuota: true },
+  },
+  {
+    id: 'need',
+    label: '按需补贴',
+    dim: 'items',
+    hint: '用补贴模拟对实际需要的补偿，审核会同时影响冒领和真实申领',
+    policy: { floor: 20, merit: 30, aid: 70, audit: 35, lottery: false },
+  },
+  {
+    id: 'value',
+    label: '主观价值',
+    dim: 'items',
+    hint: '先均分份量，再按偏好分配黑巧和草莓，比较同等份量给每个人带来的收益',
+    policy: { floor: 100, merit: 0, aid: 0, audit: 0, lottery: false, valueTailor: true },
+  },
+  {
+    id: 'competition',
+    label: '起点竞争',
+    dim: 'process',
+    hint: '人手一把叉子，份额与各角色的竞争实力成比例',
+    policy: { floor: 0, merit: 0, aid: 0, audit: 0, lottery: false, competition: true },
+  },
+  {
+    id: 'lottery',
+    label: '随机抽签',
+    dim: 'process',
+    hint: '抽签池分三份，每份从全部合资格者中独立抽取，允许同一人多次中签',
+    policy: { floor: 20, merit: 25, aid: 0, audit: 0, lottery: true },
+  },
+  {
+    id: 'voting',
+    label: '民主投票',
+    dim: 'process',
+    hint: '各人投票给本组。得票超过半数的组平分均分池和功绩池的 45%',
+    policy: { floor: 55, merit: 30, aid: 15, audit: 20, lottery: false, voting: true },
+  },
+  {
+    id: 'balance',
+    label: '折中社会',
+    dim: 'baseline',
+    hint: '保底、功绩、补贴与审核折中并存',
+    policy: { floor: 30, merit: 45, aid: 30, audit: 45, lottery: false },
+  },
+];
+
+export function getCircleFunding(policy: CirclePolicy, hasAidRecipients = true, hasMajority = false) {
   const floor = policy.floor / 100;
   const aid = hasAidRecipients ? (1 - floor) * (policy.aid / 100) : 0;
   const remainder = Math.max(0, 1 - floor - aid);
   const lottery = policy.lottery ? remainder * 0.45 : 0;
-  return { floor, aid, merit: remainder - lottery, lottery };
+  const merit = remainder - lottery;
+  const votingRate = policy.voting && hasMajority ? 0.45 : 0;
+  return {
+    floor: floor * (1 - votingRate),
+    aid,
+    merit: merit * (1 - votingRate),
+    lottery,
+    voting: (floor + merit) * votingRate,
+  };
 }
 
 export interface CircleAgent {
@@ -279,6 +390,11 @@ export interface CircleStats {
   fedCount: number;
   eliminatedKinds: MainSpecies[];
   winnerKinds: MainSpecies[];
+  /** 每类角色本轮人均分得蛋糕（用于对比不同标准下的分配收益） */
+  speciesAvgShare: Record<MainSpecies, number | null>;
+  speciesAvgPayoff: Record<MainSpecies, number | null> | null;
+  /** 特殊公平规则本轮触发的简短实况提示 */
+  ruleEffectNote?: string;
 }
 
 export interface CircleState {
@@ -297,6 +413,14 @@ function nextRand(seed: number) {
   return { value: ((t ^ (t >>> 14)) >>> 0) / 4294967296, seed: s };
 }
 
+const emptySpeciesShares = (): Record<MainSpecies, number | null> => ({
+  workhorse: null,
+  fragile: null,
+  sloth: null,
+  optimizer: null,
+  gambler: null,
+});
+
 const emptyStats = (): CircleStats => ({
   fakeCount: 0,
   fakeAttempts: 0,
@@ -307,6 +431,8 @@ const emptyStats = (): CircleStats => ({
   fedCount: 0,
   eliminatedKinds: [],
   winnerKinds: [],
+  speciesAvgShare: emptySpeciesShares(),
+  speciesAvgPayoff: null,
 });
 
 function createCircleAgent(kind: MainSpecies, seat: number): CircleAgent {
@@ -335,6 +461,48 @@ export function createCircle(
   };
 }
 
+function getInsiderCount(agentCount: number, policy: CirclePolicy) {
+  return policy.excludeOutsiders && agentCount > 5 ? agentCount - 5 : agentCount;
+}
+
+function countInsiderGroups(agents: CircleAgent[], insiderCount: number) {
+  const counts: Record<MainSpecies, number> = { workhorse: 0, fragile: 0, sloth: 0, optimizer: 0, gambler: 0 };
+  for (const { kind } of agents.slice(0, insiderCount)) counts[kind] += 1;
+  return counts;
+}
+
+function findMajority(counts: Record<MainSpecies, number>, voterCount: number) {
+  return allSpecies.find((kind) => counts[kind] > voterCount / 2);
+}
+
+export function getCircleFundingPreview(policy: CirclePolicy, agents: CircleAgent[]) {
+  const eligible = getInsiderCount(agents.length, policy);
+  const majority = policy.voting && findMajority(countInsiderGroups(agents, eligible), eligible);
+  return getCircleFunding(policy, true, Boolean(majority));
+}
+
+const tableActorsByKind = Object.fromEntries(TABLE_ACTORS.map((actor) => [actor.kind, actor]));
+
+const tasteGaps = Object.fromEntries(allSpecies.map((kind) => {
+  const { chocoUtility, strawberryUtility } = tableActorsByKind[kind];
+  return [kind, chocoUtility - strawberryUtility];
+}));
+const tastePriority = [...new Set(Object.values(tasteGaps))].sort((a, b) => b - a);
+
+function getTailoredChocolate(agents: CircleAgent[], shares: number[], chocolateStock: number) {
+  const chocolateByKind: Partial<Record<MainSpecies, number>> = {};
+  let chocolateLeft = chocolateStock;
+  // 按黑巧相对草莓的收益差分配黑巧。偏好相同的角色按各自份额分配。
+  for (const priority of tastePriority) {
+    const kinds = allSpecies.filter((kind) => tasteGaps[kind] === priority);
+    const demand = shares.reduce((sum, share, i) => sum + (tasteGaps[agents[i].kind] === priority ? share : 0), 0);
+    const chocolate = Math.min(chocolateLeft, demand);
+    for (const kind of kinds) chocolateByKind[kind] = demand > 0 ? chocolate / demand : 0;
+    chocolateLeft -= chocolate;
+  }
+  return agents.map(({ kind }, i) => shares[i] * (chocolateByKind[kind] ?? 0));
+}
+
 export function distributeCircle(state: CircleState, policy: CirclePolicy): CircleState {
   let seed = state.seed;
   const rand = () => {
@@ -343,12 +511,23 @@ export function distributeCircle(state: CircleState, policy: CirclePolicy): Circ
     return r.value;
   };
 
-  const { floor: floorW, aid: aidW } = getCircleFunding(policy);
-  const meritW = Math.max(0, 1 - floorW - aidW);
+  const plannedFunding = getCircleFunding(policy);
+  const { floor: floorW, aid: aidW } = plannedFunding;
+  const meritW = plannedFunding.merit + plannedFunding.lottery;
   const auditW = policy.audit / 100;
+  const excludeOutsiders = Boolean(policy.excludeOutsiders);
+  const rankW = (policy.rankBias ?? 0) / 100;
+  const groupQuota = Boolean(policy.groupQuota);
+  const valueTailor = Boolean(policy.valueTailor);
+  const voting = Boolean(policy.voting);
+  const pureOutputMerit = Boolean(policy.pureOutputMerit);
+  const competition = Boolean(policy.competition);
+  const totalAgents = state.agents.length;
+  const insiderLimit = getInsiderCount(totalAgents, policy);
+
   // 审核强度只改变申领成功率和处理成本。
   const generousAid = aidW >= 0.2;
-  const pureEqual = floorW >= 0.78 && meritW < 0.15;
+  const pureEqual = floorW >= 0.78 && meritW < 0.15 && !groupQuota && !voting && !excludeOutsiders;
 
   const baked = state.agents.map((a) => {
     switch (a.kind) {
@@ -373,8 +552,8 @@ export function distributeCircle(state: CircleState, policy: CirclePolicy): Circ
   let fakeAttempts = 0;
   let applicationCount = 0;
   let rejectedFragile = 0;
-  const aidClaims = state.agents.map((a) => {
-    if (aidW === 0) return { weight: 0, disguised: false };
+  const aidClaims = state.agents.map((a, i) => {
+    if (aidW === 0 || i >= insiderLimit) return { weight: 0, disguised: false };
     if (a.kind === 'fragile') {
       applicationCount += 1;
       const rejected = rand() < 0.52 * auditW * auditW;
@@ -388,7 +567,7 @@ export function distributeCircle(state: CircleState, policy: CirclePolicy): Circ
         fakeAttempts += 1;
         const passed = rand() > auditW * 0.92;
         if (passed) fakeCount += 1;
-        return { weight: passed ? 1.15 : 0, disguised: true };
+        return { weight: passed ? 1.15 : 0, disguised: passed };
       }
     }
     return { weight: 0, disguised: false };
@@ -397,28 +576,47 @@ export function distributeCircle(state: CircleState, policy: CirclePolicy): Circ
   const adminLoss = applicationCount > 0 ? grossCake * aidW * (0.04 + 0.42 * auditW * auditW) : 0;
   const netCake = grossCake - adminLoss;
   const claimSum = aidClaims.reduce((s, claim) => s + claim.weight, 0);
-  const funding = getCircleFunding(policy, claimSum > 0);
+  const groupCounts = countInsiderGroups(state.agents, insiderLimit);
+  const activeGroups = allSpecies.filter((kind) => groupCounts[kind] > 0);
+  const majorityKind = voting ? findMajority(groupCounts, insiderLimit) : undefined;
+  const funding = getCircleFunding(policy, claimSum > 0, Boolean(majorityKind));
+
   const floorPool = netCake * funding.floor;
   const aidPool = netCake * funding.aid;
   const lotteryPool = netCake * funding.lottery;
   const meritPool = netCake * funding.merit;
+  const votingPool = netCake * funding.voting;
 
   const meritWeights = state.agents.map((a, i) => {
+    if (i >= insiderLimit) return 0;
     const speedEdge = a.kind === 'optimizer' ? 1.85 : a.kind === 'workhorse' ? 1.25 : 0.85;
-    return Math.pow(Math.max(0.08, baked[i]), 1.35) * (0.25 + (policy.merit / 100) * speedEdge);
+    const assessment = Math.pow(Math.max(0.08, baked[i]), 1.35) * (0.25 + (policy.merit / 100) * speedEdge);
+    const baseWeight = competition ? tableActorsByKind[a.kind].forkPower : pureOutputMerit ? baked[i] : assessment;
+    const rankTier = i < Math.ceil(insiderLimit / 3) ? 3 : i < Math.ceil(insiderLimit * 2 / 3) ? 2 : 1;
+    return baseWeight * (1 - rankW) + rankTier * rankW;
   });
   const meritSum = meritWeights.reduce((s, v) => s + v, 0) || 1;
 
-  const shares = state.agents.map((_, i) => {
-    let s = floorPool / state.agents.length;
+  const shares = state.agents.map((a, i) => {
+    let s = 0;
+    if (i < insiderLimit) {
+      if (groupQuota && activeGroups.length > 0) {
+        s += floorPool / (activeGroups.length * groupCounts[a.kind]);
+      } else {
+        s += floorPool / insiderLimit;
+      }
+    }
     if (claimSum > 0) s += (aidPool * aidClaims[i].weight) / claimSum;
     s += (meritPool * meritWeights[i]) / meritSum;
+    if (i < insiderLimit && a.kind === majorityKind) {
+      s += votingPool / groupCounts[majorityKind];
+    }
     return s;
   });
 
   if (lotteryPool > 0) {
     for (let t = 0; t < 3; t += 1) {
-      const idx = Math.floor(rand() * state.agents.length);
+      const idx = Math.floor(rand() * insiderLimit);
       shares[idx] += lotteryPool / 3;
     }
   }
@@ -432,27 +630,73 @@ export function distributeCircle(state: CircleState, policy: CirclePolicy): Circ
   };
 
   let fedCount = 0;
+  const tailoredChocolate = valueTailor ? getTailoredChocolate(state.agents, shares, netCake / 2) : null;
+  const speciesShareTotals: Record<MainSpecies, number> = {
+    workhorse: 0,
+    fragile: 0,
+    sloth: 0,
+    optimizer: 0,
+    gambler: 0,
+  };
+  const speciesTotalCounts: Record<MainSpecies, number> = {
+    workhorse: 0,
+    fragile: 0,
+    sloth: 0,
+    optimizer: 0,
+    gambler: 0,
+  };
+  const speciesPayoffTotals = { ...speciesShareTotals };
+
   const nextAgents: CircleAgent[] = state.agents.map((a, i) => {
     const got = shares[i];
-    const fed = got >= needs[a.kind];
+    const chocolate = tailoredChocolate?.[i] ?? 0;
+    const taste = tableActorsByKind[a.kind];
+    const edible = taste.chocoUtility === 0 ? got - chocolate : got;
+    const effectiveGot = tailoredChocolate ? computePayoff(taste, chocolate, got - chocolate) : got;
+    const fed = edible >= needs[a.kind] - PAYOFF_TOLERANCE;
     if (fed) fedCount += 1;
+    speciesShareTotals[a.kind] += got;
+    speciesPayoffTotals[a.kind] += effectiveGot;
+    speciesTotalCounts[a.kind] += 1;
+
     const disguised = aidClaims[i].disguised;
     let mood: PeepMood = fed ? 'happy' : 'sad';
     if (disguised) mood = 'smug';
+    else if (excludeOutsiders && i >= insiderLimit) mood = 'sad';
     else if (a.kind === 'workhorse' && (pureEqual || generousAid)) mood = 'angry';
     else if (a.kind === 'optimizer' && got > 1.35) mood = 'smug';
 
-    const fitness = got / needs[a.kind] + (a.kind === 'workhorse' && (pureEqual || generousAid) ? -0.38 : 0);
+    const fitness =
+      effectiveGot / needs[a.kind] + (a.kind === 'workhorse' && (pureEqual || generousAid) ? -0.38 : 0);
 
     return {
       ...a,
-      score: Math.round(fitness * 100) / 100,
+      score: fitness,
       share: got,
       fed,
       mood,
       disguised,
     };
   });
+
+  const speciesAvgShare = emptySpeciesShares();
+  const speciesAvgPayoff = tailoredChocolate && emptySpeciesShares();
+  for (const kind of allSpecies) {
+    if (speciesTotalCounts[kind] === 0) continue;
+    speciesAvgShare[kind] = speciesShareTotals[kind] / speciesTotalCounts[kind];
+    if (speciesAvgPayoff) speciesAvgPayoff[kind] = speciesPayoffTotals[kind] / speciesTotalCounts[kind];
+  }
+
+  const notes: string[] = [];
+  if (excludeOutsiders && totalAgents > 5) notes.push('末 5 位非成员未参与分配');
+  if (rankW > 0) notes.push(`资历等级权重 ${Math.round(rankW * 100)}%`);
+  if (groupQuota) notes.push(`由 ${activeGroups.length} 个在场群体平分均分池`);
+  if (valueTailor) notes.push('口味收益计入留存分。吃饱人数按可食用份量统计');
+  if (voting) {
+    notes.push(majorityKind
+      ? `${characterByKind[majorityKind].name}获 ${groupCounts[majorityKind]}/${insiderLimit} 票，过半通过，获得均分池与功绩池的 45%`
+      : `共 ${insiderLimit} 张有效票，无一组过半，投票池为 0`);
+  }
 
   return {
     ...state,
@@ -468,6 +712,9 @@ export function distributeCircle(state: CircleState, policy: CirclePolicy): Circ
       rejectedFragile,
       adminLoss,
       fedCount,
+      speciesAvgShare,
+      speciesAvgPayoff,
+      ruleEffectNote: notes.length > 0 ? notes.join('；') : undefined,
     },
     seed,
   };
@@ -484,7 +731,10 @@ export function rankSelection(scores: number[], seed: number, highestFirst = fal
     seed = draw.seed;
     return { score, index, tie: draw.value };
   });
-  positions.sort((a, b) => (highestFirst ? b.score - a.score : a.score - b.score) || a.tie - b.tie);
+  positions.sort((a, b) => {
+    const scoreDifference = highestFirst ? b.score - a.score : a.score - b.score;
+    return Math.abs(scoreDifference) > PAYOFF_TOLERANCE ? scoreDifference : a.tie - b.tie;
+  });
   return positions.map(({ index }) => index);
 }
 

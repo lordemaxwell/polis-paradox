@@ -4,8 +4,8 @@
   "version": "2.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
+    "dev": "node liberty-table/build.cjs && vite",
+    "build": "node liberty-table/build.cjs && tsc && vite build",
     "build:demo": "npm run build && node scripts/build-demo.mjs",
     "demo": "npm run build:demo",
     "preview": "vite preview"

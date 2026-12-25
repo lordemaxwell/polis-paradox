@@ -1,0 +1,1630 @@
+/* ==========================================================================
+   Episode 03 · 象牙塔 1/1000
+   极简清爽两栏 Bento 界面 + 居中事件弹窗 + 大卡片选择面板
+   ========================================================================== */
+
+.ms-root {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: #f4f4f3;
+  color: #1c1c1a;
+  font-family: 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+  overflow: hidden;
+  box-sizing: border-box;
+  -webkit-font-smoothing: antialiased;
+}
+
+.ms-root *,
+.ms-root *::before,
+.ms-root *::after {
+  box-sizing: border-box;
+}
+
+.eff-actor {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.eff-actor-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.eff-actor-media {
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* 极简按钮 */
+.ms-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 1px solid #dcdcd6;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1c1c1a;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: background-color 130ms ease, border-color 130ms ease, transform 110ms ease;
+  white-space: nowrap;
+}
+
+.ms-btn:hover:not(:disabled) {
+  background: #fafaf8;
+  border-color: #b5b5ad;
+}
+
+.ms-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ms-btn--primary {
+  background: #1c1c1a;
+  border-color: #1c1c1a;
+  color: #ffffff;
+}
+
+.ms-btn--primary:hover:not(:disabled) {
+  background: #33332f;
+  border-color: #33332f;
+}
+
+.ms-btn--accent {
+  background: #d63a49;
+  border-color: #d63a49;
+  color: #ffffff;
+  padding: 9px 18px;
+  font-weight: 700;
+}
+
+.ms-btn--accent:hover:not(:disabled) {
+  background: #be2f3d;
+  border-color: #be2f3d;
+}
+
+.ms-btn--lg {
+  padding: 10px 22px;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 11px;
+}
+
+.ms-btn--bar {
+  padding: 9px 15px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.ms-btn--next {
+  padding: 9px 22px;
+  font-size: 14px;
+  font-weight: 700;
+  background: #1c1c1a;
+  border-color: #1c1c1a;
+  color: #ffffff;
+  border-radius: 10px;
+}
+
+.ms-btn--next:hover {
+  background: #33332f;
+}
+
+.ms-btn--icon {
+  padding: 7px 10px;
+}
+
+/* 顶栏 */
+.ms-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 22px;
+  background: rgba(255, 255, 255, 0.94);
+  border-bottom: 1px solid #e6e6e1;
+  flex-wrap: wrap;
+}
+
+.ms-top-left,
+.ms-top-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ms-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ms-brand b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: #1c1c1a;
+  color: #ffffff;
+  font-size: 11px;
+}
+
+.ms-brand-sub {
+  font-size: 12.5px;
+  color: #7c7c74;
+  font-weight: 500;
+}
+
+/* ==========================================================================
+   开局大卡片面板（Step 1 & Step 2）
+   ========================================================================== */
+
+.ms-setup-wrap {
+  overflow-y: auto;
+  padding: 28px 24px 44px;
+}
+
+.ms-setup-container {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.ms-setup-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.ms-step-eyebrow {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #7c7c74;
+  text-transform: uppercase;
+}
+
+.ms-setup-head h1 {
+  margin: 0;
+  font-size: clamp(22px, 2.8vw, 30px);
+  font-weight: 800;
+}
+
+.ms-setup-sub {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: #66665f;
+}
+
+.ms-pick-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ms-pick-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #6b6b64;
+}
+
+.ms-card-opt {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px;
+  border: 1px solid #e4e4df;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #1c1c1a;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.025);
+  transition: border-color 130ms ease, box-shadow 130ms ease, transform 110ms ease;
+}
+
+.ms-card-opt:hover:not(:disabled) {
+  border-color: #b5b5ad;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05);
+  transform: translateY(-1px);
+}
+
+.ms-card-opt.is-selected {
+  border: 1.8px solid #1c1c1a;
+  background: #fcfcfa;
+}
+
+.ms-card-opt strong {
+  font-size: 15.5px;
+  font-weight: 700;
+}
+
+.ms-card-opt p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #6b6b64;
+}
+
+.ms-role-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ms-role-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ms-meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: #8a8a82;
+  font-weight: 600;
+}
+
+.ms-uni-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ms-uni-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ms-uni-head span {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #7c7c74;
+}
+
+.ms-trait-cols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.ms-trait-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ms-trait-col-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #5c5c55;
+}
+
+.ms-trait-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ms-trait-card {
+  padding: 18px 20px;
+  min-height: 100px;
+}
+
+.ms-trait-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ms-check {
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #1c1c1a;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ms-setup-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 10px;
+  border-top: 1px solid #e6e6e1;
+}
+
+/* ==========================================================================
+   两栏直观 Bento 主界面（复刻截图 3 的高可读性布局）
+   ========================================================================== */
+
+.ms-play-wrap {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 20px 24px;
+}
+
+.ms-bento {
+  max-width: 1140px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 288px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.ms-card {
+  background: #ffffff;
+  border: 1px solid #e7e7e2;
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.025);
+}
+
+.ms-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ms-status-card {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ms-year-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ms-year-row h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.ms-retire-pill {
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #f3f3ef;
+  color: #5c5c55;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ms-era-pill {
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: #f5f5f2;
+  border: 1px solid #e8e8e2;
+  font-size: 12px;
+  font-weight: 600;
+  color: #4f4f49;
+  cursor: help;
+}
+
+.ms-rank-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ms-small-label {
+  font-size: 12px;
+  color: #7c7c74;
+  font-weight: 600;
+}
+
+.ms-rank-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #f9f9f7;
+  border: 1px solid #ecece7;
+}
+
+.ms-rank-box strong {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+/* 四色图标属性条 */
+.ms-stats-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ms-stat-row {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  gap: 10px;
+  align-items: center;
+  padding: 3px 4px;
+  margin: -3px -4px;
+  border-radius: 9px;
+  transition: background-color 280ms ease;
+}
+
+.ms-stat-row.is-flashed {
+  background: #fef9e7;
+}
+
+.ms-stat-ico {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+}
+
+.ms-stat-main {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ms-stat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.ms-stat-head b {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.ms-stat-track {
+  height: 6px;
+  border-radius: 999px;
+  background: #ecece8;
+  overflow: hidden;
+}
+
+.ms-stat-track i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 260ms ease;
+}
+
+.ms-health-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 11px;
+  border-radius: 8px;
+  background: #f8f8f5;
+  font-size: 12px;
+  color: #6b6b64;
+}
+
+.ms-health-note b {
+  color: #16a34a;
+}
+
+.ms-health-note.is-low {
+  background: #fef2f2;
+}
+
+.ms-health-note.is-low b {
+  color: #dc2626;
+}
+
+.ms-mini-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.ms-mini-tile {
+  padding: 10px;
+  border-radius: 10px;
+  background: #f8f8f5;
+  border: 1px solid #ecece7;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ms-mini-tile--btn {
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.ms-mini-tile--btn:hover {
+  border-color: #b5b5ad;
+  background: #ffffff;
+}
+
+.ms-mini-tile span {
+  font-size: 11.5px;
+  color: #7c7c74;
+  font-weight: 600;
+}
+
+.ms-mini-tile strong {
+  font-size: 18px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.ms-traits-panel {
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ms-card-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #4f4f49;
+}
+
+.ms-pill-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ms-pill-wrap span {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f3f3ef;
+  border: 1px solid #e6e6e1;
+  font-size: 12px;
+  font-weight: 600;
+  color: #3f3f3a;
+}
+
+.ms-pill-wrap span.is-foundation {
+  background: #edf9f1;
+  border-color: #bbf7d0;
+  color: #166534;
+}
+
+.ms-pill-wrap span.is-shortcut {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+/* 右侧 Bento 主区 */
+.ms-main {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ms-action-bar {
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.ms-quote {
+  margin: 0;
+  flex: 1 1 260px;
+  font-size: 13.5px;
+  font-style: italic;
+  color: #6b6b64;
+  line-height: 1.45;
+}
+
+.ms-action-btns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ms-row-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+/* 考核倒计时卡 */
+.ms-cp-card {
+  padding: 14px 16px;
+  background: #fafaf8;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ms-cp-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  color: #6b6b64;
+  font-weight: 700;
+}
+
+.ms-cp-top b {
+  font-size: 18px;
+  color: #9e9e95;
+  font-variant-numeric: tabular-nums;
+}
+
+.ms-cp-req {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1c1c1a;
+}
+
+/* 当前在研项目卡（淡蓝底，还原截图 3 亮点） */
+.ms-proj-card {
+  padding: 14px 16px;
+  background: #f4f9ff;
+  border-color: #d6e8ff;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ms-proj-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: #2563eb;
+}
+
+.ms-proj-card strong {
+  font-size: 14px;
+}
+
+.ms-proj-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: #dbeafe;
+  overflow: hidden;
+}
+
+.ms-proj-bar i {
+  display: block;
+  height: 100%;
+  background: #2563eb;
+}
+
+.ms-proj-hint {
+  font-size: 11.5px;
+  color: #4b5563;
+}
+
+.ms-proj-empty {
+  border: none;
+  background: transparent;
+  padding: 6px 0 2px;
+  text-align: left;
+  font-family: inherit;
+  font-size: 13px;
+  font-style: italic;
+  color: #3b82f6;
+  cursor: pointer;
+}
+
+.ms-proj-empty:hover {
+  text-decoration: underline;
+}
+
+/* 身边活人与优秀毕业生卡 */
+.ms-list-card {
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 168px;
+}
+
+.ms-empty-sm {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-style: italic;
+  color: #9e9e95;
+}
+
+.ms-list-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ms-list-tip {
+  font-size: 11px;
+  color: #8a8a82;
+  font-weight: 500;
+}
+
+.ms-comp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ms-comp-list--scroll {
+  max-height: 180px;
+  overflow-y: auto;
+  padding-right: 3px;
+}
+
+.ms-comp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 9px;
+  background: #f8f8f5;
+  font-size: 13px;
+}
+
+.ms-comp-row--btn {
+  width: 100%;
+  border: 1px solid transparent;
+  font-family: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.ms-comp-row--btn:hover:not(:disabled) {
+  border-color: #c5c5bd;
+  background: #ffffff;
+}
+
+.ms-comp-row--btn:disabled {
+  cursor: default;
+}
+
+.ms-comp-row--btn.is-urgent {
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+
+.ms-comp-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ms-sos-pill {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #f5b4b4;
+  color: #b91c1c;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.ms-comp-nums {
+  display: flex;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.is-talent {
+  color: #2563eb;
+}
+
+.is-stress {
+  color: #7c7c74;
+}
+
+.is-stress-hi {
+  color: #dc2626;
+}
+
+.ms-grad-tag {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+
+.ms-grad-tag.is-great {
+  background: #edf9f1;
+  color: #166534;
+}
+
+.ms-grad-tag.is-normal {
+  background: #ededeb;
+  color: #4f4f49;
+}
+
+.ms-grad-tag.is-left {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+/* 生涯记录（最新置顶） */
+.ms-log-card {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ms-log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 300px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.ms-log-item {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 12px;
+  border-left: 3px solid #3b82f6;
+  border-radius: 0 8px 8px 0;
+  background: #fafaf8;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ms-log-item.is-milestone,
+.ms-log-item.is-system {
+  border-left-color: #16a34a;
+  background: #f0fdf4;
+}
+
+.ms-log-item.is-warn {
+  border-left-color: #dc2626;
+  background: #fef2f2;
+}
+
+.ms-log-year {
+  flex: none;
+  font-size: 11px;
+  font-weight: 700;
+  color: #8a8a82;
+  font-family: ui-monospace, monospace;
+}
+
+.ms-log-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 8px;
+}
+
+.ms-log-text {
+  color: #2b2b28;
+}
+
+.ms-log-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ms-delta {
+  font-style: normal;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ms-delta.is-up {
+  background: #edf9f1;
+  color: #166534;
+}
+
+.ms-delta.is-down {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+/* ==========================================================================
+   弹窗 1：截图 2 同款居中随机事件弹窗（「报账地狱」风格）
+   ========================================================================== */
+
+.ms-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(18, 18, 16, 0.36);
+  backdrop-filter: blur(4px);
+}
+
+.ms-event-modal {
+  width: min(560px, 100%);
+  background: #ffffff;
+  border: 2px solid #1c1c1a;
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+  animation: msPop 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes msPop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ms-ev-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 22px;
+  background: #fafaf8;
+  border-bottom: 1px solid #ecece7;
+  font-size: 13px;
+  color: #6b6b64;
+  font-weight: 600;
+}
+
+.ms-ev-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ms-ev-body {
+  padding: 22px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ms-ev-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.ms-ev-title-row h2 {
+  margin: 0 0 8px;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.ms-ev-title-row p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: #4f4f49;
+}
+
+.ms-ev-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ms-ev-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid #dcdcd6;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1c1c1a;
+  font-family: inherit;
+  font-size: 14.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease, transform 100ms ease;
+}
+
+.ms-ev-opt:hover {
+  border-color: #1c1c1a;
+  background: #fafaf7;
+  transform: translateX(2px);
+}
+
+.ms-ev-opt strong {
+  font-weight: 700;
+}
+
+/* 申报 / 建设 / 成就 / 档案馆弹窗 */
+.ms-dialog {
+  width: min(760px, 100%);
+  max-height: 86vh;
+  overflow-y: auto;
+  padding: 22px 24px;
+  background: #ffffff;
+  border: 1px solid #dcdcd6;
+  border-radius: 18px;
+  box-shadow: 0 20px 52px rgba(0, 0, 0, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ms-dialog--wide {
+  width: min(920px, 100%);
+}
+
+.ms-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ms-dialog-head h2 {
+  margin: 0 0 3px;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.ms-dialog-head p {
+  margin: 0;
+  font-size: 12.5px;
+  color: #6b6b64;
+}
+
+.ms-dialog-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ms-shop-card {
+  padding: 14px 16px;
+}
+
+.ms-shop-card.is-owned {
+  background: #f0fdf4;
+  border-color: #86efac;
+  cursor: default;
+}
+
+.ms-shop-card.is-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ms-shop-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ms-shop-tag {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #2563eb;
+}
+
+.ms-shop-foot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11.5px;
+  color: #6b6b64;
+}
+
+.ms-shop-foot b {
+  color: #1c1c1a;
+}
+
+.ms-shop-lock {
+  font-size: 11px;
+  font-weight: 700;
+  color: #dc2626;
+}
+
+.ms-ach-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ms-ach-tile {
+  padding: 11px 13px;
+  border-radius: 10px;
+  border: 1px solid #e6e6e1;
+  background: #f9f9f7;
+}
+
+.ms-ach-tile.is-got {
+  background: #fffbeb;
+  border-color: #f3df9b;
+}
+
+.ms-ach-tile strong {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 3px;
+}
+
+.ms-ach-tile p {
+  margin: 0;
+  font-size: 11.5px;
+  color: #6b6b64;
+  line-height: 1.45;
+}
+
+/* ==========================================================================
+   结案报告 + 三把效率尺审计 + 档案馆
+   ========================================================================== */
+
+.ms-end-wrap {
+  overflow-y: auto;
+  padding: 24px 20px 44px;
+}
+
+.ms-end-sheet {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 28px 32px;
+  background: #ffffff;
+  border: 1px solid #e4e4df;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.ms-end-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: #6b6b64;
+  font-weight: 600;
+}
+
+.ms-end-cat {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #1c1c1a;
+  color: #ffffff;
+  font-size: 12px;
+}
+
+.ms-end-hero {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.ms-end-hero h1 {
+  margin: 0 0 8px;
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.ms-end-hero p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: #3f3f3a;
+}
+
+.ms-lens-box {
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: #fafaf7;
+  border: 1px solid #e6e6e0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ms-lens-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ms-lens-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ms-lens-tabs button {
+  padding: 6px 12px;
+  border: 1px solid #dcdcd6;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #3f3f3a;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ms-lens-tabs button.is-on {
+  background: #1c1c1a;
+  border-color: #1c1c1a;
+  color: #ffffff;
+}
+
+.ms-lens-body {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid #e8e8e2;
+}
+
+.ms-grade-box {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2.5px solid currentColor;
+  border-radius: 14px;
+  font-size: 28px;
+  font-weight: 900;
+  font-family: ui-monospace, monospace;
+}
+
+.ms-lens-verdict {
+  margin: 0 0 4px;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.ms-lens-detail {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  color: #6b6b64;
+}
+
+.ms-lens-bullets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ms-lens-bullets span {
+  padding: 2px 9px;
+  border-radius: 6px;
+  background: #f3f3ef;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ms-stone-strip {
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: #fffbeb;
+  border: 1px solid #f3df9b;
+}
+
+.ms-stone-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #92400e;
+  margin-bottom: 4px;
+}
+
+.ms-stone-strip p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.62;
+}
+
+.ms-echo-sec,
+.ms-milestones {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ms-echo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ms-echo-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #e6e6e1;
+  border-radius: 12px;
+  background: #fafaf8;
+}
+
+.ms-echo-top {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  font-size: 12.5px;
+}
+
+.ms-echo-top span {
+  font-size: 11px;
+  color: #8a8a82;
+}
+
+.ms-echo-item p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #4f4f49;
+}
+
+.ms-milestones ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #4f4f49;
+}
+
+.ms-end-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #ededeb;
+  flex-wrap: wrap;
+}
+
+.ms-tab-row,
+.ms-filter-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ms-filter-bar button {
+  padding: 5px 12px;
+  border: 1px solid #e0e0da;
+  border-radius: 999px;
+  background: #fafaf8;
+  color: #55554e;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ms-filter-bar button.is-on {
+  background: #1c1c1a;
+  border-color: #1c1c1a;
+  color: #ffffff;
+}
+
+.ms-empty-box {
+  padding: 36px 20px;
+  text-align: center;
+  border: 1px dashed #d5d5ce;
+  border-radius: 12px;
+  color: #7c7c74;
+  font-size: 13.5px;
+}
+
+.ms-arch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ms-arch-row {
+  display: grid;
+  grid-template-columns: 50px 1fr auto;
+  gap: 14px;
+  align-items: center;
+  padding: 12px 16px;
+  border: 1px solid #e6e6e1;
+  border-radius: 12px;
+  background: #fafaf8;
+}
+
+.ms-arch-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+
+.ms-arch-title span {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #ededeb;
+  font-size: 11px;
+  font-weight: 600;
+  color: #55554e;
+}
+
+.ms-arch-info p {
+  margin: 0;
+  font-size: 12px;
+  color: #6b6b64;
+}
+
+.ms-arch-grades {
+  display: flex;
+  gap: 8px;
+}
+
+.ms-arch-grades > div {
+  min-width: 58px;
+  padding: 5px 8px;
+  border: 1px solid #e2e2dc;
+  border-radius: 8px;
+  background: #ffffff;
+  text-align: center;
+}
+
+.ms-arch-grades span {
+  display: block;
+  font-size: 10px;
+  color: #7c7c74;
+}
+
+.ms-arch-grades b {
+  font-size: 15px;
+  font-family: ui-monospace, monospace;
+}
+
+.ms-endings-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ms-end-tile {
+  padding: 12px 14px;
+  border: 1px solid #e6e6e1;
+  border-radius: 11px;
+  background: #f9f9f7;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ms-end-tile.is-open {
+  background: #ffffff;
+  border-color: #cfcfc8;
+}
+
+.ms-end-tile-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #7c7c74;
+}
+
+.ms-end-tile-top b {
+  color: #16a34a;
+}
+
+.ms-end-tile strong {
+  font-size: 13.5px;
+}
+
+.ms-end-tile p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #5c5c55;
+}
+
+.ms-end-tile .is-locked {
+  color: #9e9e95;
+}
+
+/* 响应式 */
+@media (max-width: 960px) {
+  .ms-bento,
+  .ms-row-2,
+  .ms-dialog-grid,
+  .ms-echo-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ms-role-grid,
+  .ms-uni-grid,
+  .ms-trait-cols,
+  .ms-ach-grid,
+  .ms-endings-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .ms-role-grid,
+  .ms-uni-grid,
+  .ms-trait-cols,
+  .ms-ach-grid,
+  .ms-endings-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ms-end-hero,
+  .ms-lens-body,
+  .ms-arch-row {
+    flex-direction: column;
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+}

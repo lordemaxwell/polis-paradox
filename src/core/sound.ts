@@ -26,7 +26,21 @@ export type SynthSoundEffect =
   | 'light_chord'
   | 'tape_rip'
   | 'score_tick'
-  | 'resolve';
+  | 'resolve'
+  | 'poly_pop'
+  | 'rope_draw'
+  | 'rope_snap'
+  | 'scissor_snip'
+  | 'water_drop'
+  | 'hollow_clunk'
+  | 'sprout_grow'
+  | 'shutter'
+  | 'tv_buzz'
+  | 'backfire'
+  | 'crowd_cheer'
+  | 'crowd_boo'
+  | 'zoom_click'
+  | 'power_off';
 
 export type SoundEffect = SampleSoundEffect | SynthSoundEffect;
 
@@ -65,12 +79,50 @@ const PENTATONIC_SCALE = [
 
 const SCORE_MARIMBA_NOTES = [523.25, 587.33, 659.25, 783.99, 659.25, 880.0];
 
+const BGM_NORMAL_VOL = 0.32;
+const BGM_DUCKED_VOL = 0.21;
+
 let muted = false;
 let bgmAudio: HTMLAudioElement | null = null;
 let bgmStarted = false;
+let bgmTargetVol = BGM_NORMAL_VOL;
+let bgmFadeRaf = 0;
 let webCtx: AudioContext | null = null;
 let lastHoverAt = 0;
 let lastTickAt = 0;
+let lastRopeDrawAt = 0;
+let lastPolyPopAt = 0;
+
+function animateMusicVolume(target: number, durationMs = 420) {
+  bgmTargetVol = target;
+  if (!bgmAudio || muted || typeof window === 'undefined') return;
+  if (bgmFadeRaf) {
+    window.cancelAnimationFrame(bgmFadeRaf);
+    bgmFadeRaf = 0;
+  }
+  const audio = bgmAudio;
+  const startVol = audio.volume;
+  if (Math.abs(startVol - target) < 0.005 || durationMs <= 0) {
+    audio.volume = target;
+    return;
+  }
+  const startAt = performance.now();
+  const step = (now: number) => {
+    if (!bgmAudio || muted) {
+      bgmFadeRaf = 0;
+      return;
+    }
+    const t = Math.min(1, (now - startAt) / durationMs);
+    const eased = 1 - (1 - t) * (1 - t);
+    audio.volume = Math.max(0, Math.min(1, startVol + (target - startVol) * eased));
+    if (t < 1) {
+      bgmFadeRaf = window.requestAnimationFrame(step);
+    } else {
+      bgmFadeRaf = 0;
+    }
+  };
+  bgmFadeRaf = window.requestAnimationFrame(step);
+}
 
 function ensureWebAudio(): AudioContext | null {
   if (typeof window === 'undefined' || typeof window.AudioContext !== 'function') return null;
@@ -136,22 +188,47 @@ export function startMusic() {
   if (!bgmAudio) {
     bgmAudio = new Audio(bgMusicUrl);
     bgmAudio.loop = true;
-    bgmAudio.volume = muted ? 0 : 0.32;
+    bgmAudio.volume = muted ? 0 : bgmTargetVol;
   }
   bgmStarted = true;
   if (!muted) {
-    bgmAudio.volume = 0.32;
-    void bgmAudio.play().catch(() => {});
+    if (bgmAudio.paused) {
+      bgmAudio.volume = Math.min(bgmAudio.volume, bgmTargetVol);
+      void bgmAudio.play().catch(() => {});
+    }
+    animateMusicVolume(bgmTargetVol, 280);
   }
+}
+
+export function setMusicDuck(ducked: boolean) {
+  animateMusicVolume(ducked ? BGM_DUCKED_VOL : BGM_NORMAL_VOL, 480);
+}
+
+export function pauseMusic() {
+  if (bgmFadeRaf && typeof window !== 'undefined') {
+    window.cancelAnimationFrame(bgmFadeRaf);
+    bgmFadeRaf = 0;
+  }
+  if (bgmAudio) {
+    bgmAudio.pause();
+  }
+}
+
+export function getMuted(): boolean {
+  return muted;
 }
 
 export function setMuted(next: boolean) {
   muted = next;
+  if (bgmFadeRaf && typeof window !== 'undefined') {
+    window.cancelAnimationFrame(bgmFadeRaf);
+    bgmFadeRaf = 0;
+  }
   if (bgmAudio) {
     if (muted) {
       bgmAudio.pause();
     } else if (bgmStarted) {
-      bgmAudio.volume = 0.32;
+      bgmAudio.volume = bgmTargetVol;
       void bgmAudio.play().catch(() => {});
     }
   }
@@ -456,6 +533,329 @@ function playResolveChord() {
   });
 }
 
+/** 多边形小镇 · 温润木琴五声音阶轻敲（带节流，连发也不吵） */
+function playPolyPop(step = 0) {
+  const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  if (nowMs - lastPolyPopAt < 42) return;
+  lastPolyPopAt = nowMs;
+  runWithWebAudio((ctx) => {
+    const notes = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+    const freq = notes[((step % notes.length) + notes.length) % notes.length];
+    const now = ctx.currentTime + 0.004;
+
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    g.gain.setValueAtTime(0.0008, now);
+    g.gain.linearRampToValueAtTime(0.072, now + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + 0.21);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.23);
+
+    const over = ctx.createOscillator();
+    const g2 = ctx.createGain();
+    over.type = 'triangle';
+    over.frequency.setValueAtTime(freq * 2, now);
+    g2.gain.setValueAtTime(0.0005, now);
+    g2.gain.linearRampToValueAtTime(0.016, now + 0.005);
+    g2.gain.exponentialRampToValueAtTime(0.0005, now + 0.09);
+    over.connect(g2).connect(ctx.destination);
+    over.start(now);
+    over.stop(now + 0.1);
+  });
+}
+
+/** 柔软铅笔沙沙画线声 */
+function playRopeDraw() {
+  const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  if (nowMs - lastRopeDrawAt < 58) return;
+  lastRopeDrawAt = nowMs;
+  runWithWebAudio((ctx) => {
+    const now = ctx.currentTime + 0.003;
+    const src = ctx.createBufferSource();
+    src.buffer = createNoiseBuffer(ctx, 0.042, 0.5);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1750 + Math.random() * 520, now);
+    bp.Q.value = 2.3;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.04, now + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + 0.04);
+    src.connect(bp).connect(g).connect(ctx.destination);
+    src.start(now);
+    src.stop(now + 0.046);
+  });
+}
+
+/** 弹性连线扣上时的清脆拨弦声 */
+function playRopeSnap() {
+  runWithWebAudio((ctx) => {
+    const now = ctx.currentTime + 0.004;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(340, now);
+    osc.frequency.exponentialRampToValueAtTime(660, now + 0.055);
+    osc.frequency.exponentialRampToValueAtTime(587.33, now + 0.18);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.095, now + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + 0.2);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.22);
+  });
+}
+
+/** 小剪刀“咔嚓”剪断绳子的干脆双响 */
+function playScissorSnip() {
+  runWithWebAudio((ctx) => {
+    const now = ctx.currentTime + 0.003;
+    [0, 0.042].forEach((off, idx) => {
+      const t = now + off;
+      const src = ctx.createBufferSource();
+      src.buffer = createNoiseBuffer(ctx, 0.036, 0.78);
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'bandpass';
+      hp.frequency.setValueAtTime(idx === 0 ? 3100 : 2400, t);
+      hp.Q.value = 2.8;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(idx === 0 ? 0.09 : 0.11, t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 0.034);
+      src.connect(hp).connect(g).connect(ctx.destination);
+      src.start(t);
+      src.stop(t + 0.04);
+    });
+  });
+}
+
+/** 漏水桶水滴清脆的“滴答”声 */
+function playWaterDrop() {
+  runWithWebAudio((ctx) => {
+    const now = ctx.currentTime + 0.004;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(540 + Math.random() * 90, now);
+    osc.frequency.exponentialRampToValueAtTime(1060, now + 0.075);
+    g.gain.setValueAtTime(0.0008, now);
+    g.gain.linearRampToValueAtTime(0.055, now + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + 0.095);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.11);
+  });
+}
+
+/** 敲开空壳假星的空洞木盒“咚咔”声 */
+function playHollowClunk() {
+  runWithWebAudio((ctx) => {
+    const now = ctx.currentTime + 0.004;
+    [
+      { f0: 270, f1: 145, off: 0 },
+      { f0: 215, f1: 118, off: 0.075 },
+    ].forEach(({ f0, f1, off }) => {
+      const t = now + off;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f0, t);
+      osc.frequency.exponentialRampToValueAtTime(f1, t + 0.065);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.11, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 0.08);
+      osc.connect(g).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.09);
+    });
+  });
+}
+
+/** 小圆芽破壳长出小短腿的欣喜上行琶音 */
+function playSproutGrow() {
+  runWithWebAudio((ctx) => {
+    const now = ctx.currentTime + 0.004;
+    [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+      const t = now + idx * 0.052;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0008, t);
+      g.gain.linearRampToValueAtTime(0.068, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 0.34);
+      osc.connect(g).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.36);
+    });
+  });
+}
+
+/** 机械单反相机快门“咔嚓”双段清脆声 */
+function playCameraShutter() {
+  runWithWebAudio((ctx) => {
+    const now = ctx.currentTime + 0.003;
+    [
+      { off: 0, freq: 2900, dur: 0.028, vol: 0.14 },
+      { off: 0.046, freq: 1850, dur: 0.036, vol: 0.11 },
+    ].forEach(({ off, freq, dur, vol }) => {
+      const t = now + off;
+      const noise = ctx.createBufferSource();
+      noise.buffer = createNoiseBuffer(ctx, dur, 0.9);
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(freq, t);
+      bp.Q.value = 1.9;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+      noise.connect(bp).connect(g).connect(ctx.destination);
+      noise.start(t);
+      noise.stop(t + dur + 0.01);
+    });
+    const click = ctx.createOscillator();
+    const cg = ctx.createGain();
+    click.type = 'triangle';
+    click.frequency.setValueAtTime(420, now);
+    click.frequency.exponentialRampToValueAtTime(140, now + 0.045);
+    cg.gain.setValueAtTime(0.001, now);
+    cg.gain.linearRampToValueAtTime(0.09, now + 0.004);
+    cg.gain.exponentialRampToValueAtTime(0.0008, now + 0.05);
+    click.connect(cg).connect(ctx.destination);
+    click.start(now);
+    click.stop(now + 0.055);
+  });
+}
+
+/** 复古广场大屏切台静电声 */
+function playTvBuzz() {
+  runWithWebAudio((ctx) => {
+    const now = ctx.currentTime + 0.004;
+    const dur = 0.095;
+    const src = ctx.createBufferSource();
+    src.buffer = createNoiseBuffer(ctx, dur, 0.7);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1400, now);
+    bp.frequency.exponentialRampToValueAtTime(3200, now + dur);
+    bp.Q.value = 1.4;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.085, now + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+    src.connect(bp).connect(g).connect(ctx.destination);
+    src.start(now);
+    src.stop(now + dur + 0.01);
+  });
+}
+
+/** 逆火效应：火苗窜起+警报锯齿微鸣 */
+function playBackfireFlare() {
+  runWithWebAudio((ctx) => {
+    const now = ctx.currentTime + 0.004;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(195, now);
+    osc.frequency.exponentialRampToValueAtTime(340, now + 0.14);
+    osc.frequency.exponentialRampToValueAtTime(240, now + 0.3);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(1100, now);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.075, now + 0.025);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + 0.32);
+    osc.connect(lp).connect(g).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.34);
+
+    const hiss = ctx.createBufferSource();
+    hiss.buffer = createNoiseBuffer(ctx, 0.24, 0.75);
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'bandpass';
+    hp.frequency.setValueAtTime(2200, now);
+    hp.Q.value = 1.1;
+    const hg = ctx.createGain();
+    hg.gain.setValueAtTime(0.001, now);
+    hg.gain.linearRampToValueAtTime(0.07, now + 0.04);
+    hg.gain.exponentialRampToValueAtTime(0.0008, now + 0.24);
+    hiss.connect(hp).connect(hg).connect(ctx.destination);
+    hiss.start(now);
+    hiss.stop(now + 0.26);
+  });
+}
+
+/** 广场小人欢呼短和弦 */
+function playCrowdCheer() {
+  runWithWebAudio((ctx) => {
+    const now = ctx.currentTime + 0.004;
+    [523.25, 659.25, 783.99].forEach((freq, idx) => {
+      const t = now + idx * 0.036;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0008, t);
+      g.gain.linearRampToValueAtTime(0.065, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 0.26);
+      osc.connect(g).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.28);
+    });
+  });
+}
+
+/** 广场嘘声/抗议低沉双音 */
+function playCrowdBoo() {
+  runWithWebAudio((ctx) => {
+    const now = ctx.currentTime + 0.004;
+    [
+      { f0: 260, f1: 185, off: 0 },
+      { f0: 215, f1: 152, off: 0.07 },
+    ].forEach(({ f0, f1, off }) => {
+      const t = now + off;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f0, t);
+      osc.frequency.exponentialRampToValueAtTime(f1, t + 0.22);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.075, t + 0.018);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 0.24);
+      osc.connect(g).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.26);
+    });
+  });
+}
+
+/** 镜头变焦环“咔哒”阻尼音 */
+function playZoomClick() {
+  playSoftTick(1280, 740, 0.032, 0.068, 'triangle');
+}
+
+/** CRT 电视关闭的经典下行电流消隐声 */
+function playPowerOff() {
+  runWithWebAudio((ctx) => {
+    const now = ctx.currentTime + 0.004;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(1450, now);
+    osc.frequency.exponentialRampToValueAtTime(110, now + 0.28);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.07, now + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + 0.3);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.32);
+  });
+}
+
 export function playSound(sound: SoundEffect, opts?: PlaySoundOptions) {
   if (muted || typeof window === 'undefined') return;
   switch (sound) {
@@ -497,6 +897,48 @@ export function playSound(sound: SoundEffect, opts?: PlaySoundOptions) {
       return;
     case 'resolve':
       playResolveChord();
+      return;
+    case 'poly_pop':
+      playPolyPop(opts?.step ?? 0);
+      return;
+    case 'rope_draw':
+      playRopeDraw();
+      return;
+    case 'rope_snap':
+      playRopeSnap();
+      return;
+    case 'scissor_snip':
+      playScissorSnip();
+      return;
+    case 'water_drop':
+      playWaterDrop();
+      return;
+    case 'hollow_clunk':
+      playHollowClunk();
+      return;
+    case 'sprout_grow':
+      playSproutGrow();
+      return;
+    case 'shutter':
+      playCameraShutter();
+      return;
+    case 'tv_buzz':
+      playTvBuzz();
+      return;
+    case 'backfire':
+      playBackfireFlare();
+      return;
+    case 'crowd_cheer':
+      playCrowdCheer();
+      return;
+    case 'crowd_boo':
+      playCrowdBoo();
+      return;
+    case 'zoom_click':
+      playZoomClick();
+      return;
+    case 'power_off':
+      playPowerOff();
       return;
   }
   try {

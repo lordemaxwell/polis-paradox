@@ -1,0 +1,247 @@
+/* ================= 第 5 篇：红线之外（Liberty · 60fps 实时粉笔画布游戏） ================= */
+.lg-slide {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 24px 12px;
+}
+
+.lg-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+}
+
+.lg-badge {
+  flex: none;
+  padding: 4px 11px;
+  border: 2px solid #2a8c82;
+  border-radius: 999px;
+  background: #e8f7f4;
+  color: #19645c;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+}
+
+.lg-prompt {
+  flex: 1;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #262626;
+  line-height: 1.3;
+}
+
+.lg-mini-reset {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 1.8px solid #c5cbc8;
+  border-radius: 999px;
+  background: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  color: #555;
+  transition: border-color 0.14s ease, color 0.14s ease;
+}
+
+.lg-mini-reset:hover {
+  border-color: #262626;
+  color: #262626;
+}
+
+.lg-canvas-shell {
+  position: relative;
+  width: 912px;
+  height: 386px;
+  border: 2.6px solid #262626;
+  border-radius: 14px;
+  background: #fdfdfb;
+  box-shadow: 4px 4px 0 rgba(38, 38, 38, 0.09);
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+}
+
+.lg-canvas {
+  display: block;
+  width: 912px;
+  height: 386px;
+}
+
+.lg-cursor--red,
+.lg-cursor--blue {
+  cursor: crosshair;
+}
+
+.lg-cursor--eraser {
+  cursor: none;
+}
+
+.lg-cursor--grab {
+  cursor: grab;
+}
+
+.lg-cursor--grab:active {
+  cursor: grabbing;
+}
+
+.lg-cursor--nudge,
+.lg-cursor--shield {
+  cursor: pointer;
+}
+
+/* 第 6 关真实默认勾选助推小卡（直接浮在岔路口！） */
+.lg-nudge-card {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border: 2.2px solid #262626;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 3px 3px 0 rgba(38, 38, 38, 0.12);
+}
+
+.lg-nudge-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #19645c;
+  cursor: pointer;
+}
+
+.lg-nudge-check input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: #2a8c82;
+  cursor: pointer;
+}
+
+.lg-nudge-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 反转后才浮现的极简一句金句 */
+.lg-punchline-bar {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 12px;
+  padding: 8px 16px;
+  border: 2.2px solid #262626;
+  border-radius: 11px;
+  background: rgba(255, 253, 232, 0.96);
+  box-shadow: 3px 3px 0 rgba(38, 38, 38, 0.12);
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #262626;
+  text-align: center;
+  animation: slide-fade 0.25s ease-out;
+}
+
+.lg-dock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+}
+
+.lg-dock-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lg-tool-hint {
+  font-size: 13px;
+  font-weight: 700;
+  color: #555;
+}
+
+.lg-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border: 2px solid #c5cbc8;
+  border-radius: 10px;
+  background: #ffffff;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #333;
+  transition: transform 0.12s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.lg-tool-btn:hover {
+  transform: translateY(-1px);
+  border-color: #262626;
+}
+
+.lg-tool-btn.is-on {
+  border-color: #262626;
+  background: #ffe863;
+  color: #1f1f1f;
+  box-shadow: 2px 2px 0 rgba(38, 38, 38, 0.14);
+}
+
+.lg-tool-btn.is-on.is-red {
+  border-color: #d63a49;
+  background: #ffecee;
+  color: #b82130;
+}
+
+.lg-tool-btn.is-on.is-teal {
+  border-color: #2a8c82;
+  background: #e8f7f4;
+  color: #19645c;
+}
+
+.lg-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 14px;
+  border: 2.2px solid #262626;
+  border-radius: 10px;
+  background: #ffffff;
+  font-size: 13px;
+  font-weight: 900;
+  color: #262626;
+  transition: transform 0.12s ease, background 0.14s ease;
+}
+
+.lg-action-btn:hover {
+  transform: translateY(-1px);
+}
+
+.lg-action-btn--gold {
+  background: #ffe863;
+}
+
+.lg-action-btn--red {
+  background: #d63a49;
+  border-color: #d63a49;
+  color: #ffffff;
+}
+
+.lg-action-btn--teal {
+  background: #2a8c82;
+  border-color: #2a8c82;
+  color: #ffffff;
+}

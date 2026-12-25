@@ -5,8 +5,18 @@ import { ScratcherOverlay, type ScratcherHandle } from './components/ScratcherOv
 import { SplashNetworkCanvas } from './components/SplashNetworkCanvas';
 import { EPISODES, FAVICONS, readEpisodeFromHash, writeEpisodeToHash, type PlayableEpisodeId } from './core/episodes';
 import type { MainSpecies } from './core/gameData';
-import { playSound, setMuted, startMusic } from './core/sound';
+import { pauseMusic, playSound, setMusicDuck, setMuted, startMusic } from './core/sound';
+import { CROWDS_NAV_DOTS, CROWDS_SANDBOX_IDX, CROWDS_SLIDES } from './crowds/crowdsSlides';
+import { EfficiencyScene } from './efficiency/EfficiencyScene';
+import { FACTS_ACT5_IDX, FACTS_ENDING_IDX, FACTS_NAV_DOTS, FACTS_SANDBOX_IDX, FACTS_SLIDES } from './facts/factsData';
+import { FactsEndingScene } from './facts/FactsEndingScene';
+import { FactsStageScene } from './facts/FactsStageScene';
+import type { Act5Result } from './facts/factsTypes';
+import { VoluntaryTable } from './liberty/VoluntaryTable';
+import { SecurityPasture } from './security/SecurityPasture';
 import { CircleEvolutionScene, type CircleMode } from './scenes/CircleEvolutionScene';
+import { CriteriaLabScene } from './scenes/CriteriaLabScene';
+import { CrowdsEpisodeScene } from './scenes/CrowdsEpisodeScene';
 import { EndingScene } from './scenes/EndingScene';
 import { HubScene } from './scenes/HubScene';
 import { MagicReportScene } from './scenes/MagicReportScene';
@@ -36,6 +46,7 @@ type FairnessSlideDef =
   | { id: string; dot: number; label: string; kind: 'text'; dark?: boolean; data: TextSlideData }
   | { id: string; dot: number; label: string; kind: 'match'; mode: 'warmup' | 'gauntlet' }
   | { id: string; dot: number; label: string; kind: 'reveal' }
+  | { id: string; dot: number; label: string; kind: 'criteria-lab' }
   | { id: string; dot: number; label: string; kind: 'predict' }
   | { id: string; dot: number; label: string; kind: 'trilogy' }
   | { id: string; dot: number; label: string; kind: 'circle'; mode: CircleMode }
@@ -119,12 +130,13 @@ const FAIRNESS_SLIDES: FairnessSlideDef[] = [
   },
   { id: 'gauntlet', dot: 2, label: '分蛋糕', kind: 'match', mode: 'gauntlet' },
   { id: 'reveal', dot: 3, label: '揭晓身份', kind: 'reveal' },
-  { id: 'predict', dot: 4, label: '预测', kind: 'predict' },
-  { id: 'trilogy', dot: 4, label: '进化规则', kind: 'trilogy' },
-  { id: 'circle-equal', dot: 5, label: '人人平分', kind: 'circle', mode: 'equal' },
+  { id: 'criteria-lab', dot: 4, label: '十把公平尺', kind: 'criteria-lab' },
+  { id: 'predict', dot: 5, label: '预测', kind: 'predict' },
+  { id: 'trilogy', dot: 5, label: '进化规则', kind: 'trilogy' },
+  { id: 'circle-equal', dot: 6, label: '人人平分', kind: 'circle', mode: 'equal' },
   {
     id: 'between-merit',
-    dot: 6,
+    dot: 7,
     label: '按功劳分',
     kind: 'text',
     data: {
@@ -137,10 +149,10 @@ const FAIRNESS_SLIDES: FairnessSlideDef[] = [
       cta: '试试按功劳分 →',
     },
   },
-  { id: 'circle-merit', dot: 6, label: '按功劳分', kind: 'circle', mode: 'merit' },
+  { id: 'circle-merit', dot: 7, label: '按功劳分', kind: 'circle', mode: 'merit' },
   {
     id: 'between-aid',
-    dot: 7,
+    dot: 8,
     label: '定向补贴',
     kind: 'text',
     dark: true,
@@ -155,10 +167,10 @@ const FAIRNESS_SLIDES: FairnessSlideDef[] = [
       cta: '看看会发生什么 →',
     },
   },
-  { id: 'circle-aid', dot: 7, label: '定向补贴', kind: 'circle', mode: 'aid' },
-  { id: 'circle-strict-aid', dot: 8, label: '严格审核', kind: 'circle', mode: 'strict_aid' },
-  { id: 'circle-sandbox', dot: 9, label: '真实社会', kind: 'circle', mode: 'sandbox' },
-  { id: 'ending', dot: 10, label: '结语', kind: 'ending', dark: true },
+  { id: 'circle-aid', dot: 8, label: '定向补贴', kind: 'circle', mode: 'aid' },
+  { id: 'circle-strict-aid', dot: 9, label: '严格审核', kind: 'circle', mode: 'strict_aid' },
+  { id: 'circle-sandbox', dot: 10, label: '真实社会', kind: 'circle', mode: 'sandbox' },
+  { id: 'ending', dot: 11, label: '结语', kind: 'ending', dark: true },
 ];
 
 const NUMBERS_SLIDES: NumbersSlideDef[] = [
@@ -332,21 +344,27 @@ const SCHOOL_SLIDES: SchoolSlideDef[] = [
   { id: 'school-ending', dot: 9, label: '结语', kind: 'school-ending', dark: true },
 ];
 
+const LIBERTY_SLIDES = [
+  { id: 'liberty-splash', dot: 0, label: '封面', kind: 'liberty-splash' },
+  { id: 'liberty-table', dot: 1, label: '自由牌桌', kind: 'liberty-table' },
+] as const;
+
 const FAIRNESS_SANDBOX_IDX = FAIRNESS_SLIDES.findIndex((s) => s.id === 'circle-sandbox');
 const NUMBERS_SANDBOX_IDX = NUMBERS_SLIDES.findIndex((s) => s.id === 'numbers-circle-sandbox');
 const SCHOOL_CAMPAIGN_IDX = SCHOOL_SLIDES.findIndex((s) => s.id === 'school-campaign');
 
 const FAIRNESS_NAV_DOTS = [
-  { dot: 1, slideIdx: 1 },
-  { dot: 2, slideIdx: 4 },
-  { dot: 3, slideIdx: 5 },
-  { dot: 4, slideIdx: 6 },
-  { dot: 5, slideIdx: 8 },
-  { dot: 6, slideIdx: 10 },
-  { dot: 7, slideIdx: 12 },
-  { dot: 8, slideIdx: 13 },
-  { dot: 9, slideIdx: 14 },
-  { dot: 10, slideIdx: 15 },
+  { dot: 1, slideIdx: 1, label: '开场与热身' },
+  { dot: 2, slideIdx: 4, label: '面对面分蛋糕' },
+  { dot: 3, slideIdx: 5, label: '揭晓角色' },
+  { dot: 4, slideIdx: 6, label: '十把公平尺 · 分配收益' },
+  { dot: 5, slideIdx: 7, label: '循环赛预测' },
+  { dot: 6, slideIdx: 9, label: '人人平分' },
+  { dot: 7, slideIdx: 11, label: '按功劳分' },
+  { dot: 8, slideIdx: 13, label: '定向补贴' },
+  { dot: 9, slideIdx: 14, label: '严格审核' },
+  { dot: 10, slideIdx: 15, label: '真实社会沙盒' },
+  { dot: 11, slideIdx: 16, label: '结语' },
 ];
 
 const NUMBERS_NAV_DOTS = [
@@ -409,7 +427,12 @@ function attachLightDismissFallback(dialog: HTMLDialogElement | null) {
 
 export function App() {
   const [activeView, setActiveView] = useState<'hub' | PlayableEpisodeId>(() => readEpisodeFromHash());
-  const [slideIdx, setSlideIdx] = useState(0);
+  const [slideIdx, setSlideIdx] = useState(() => {
+    const query = new URLSearchParams(window.location.search);
+    const restore = window.location.pathname === '/collection' &&
+      ['open', 'room', 'screen', 'class'].some(k => query.has(k));
+    return activeView === 'liberty' && restore ? 1 : 0;
+  });
 
   // 第 1 篇状态（公平）
   const [matchScore, setMatchScore] = useState(38);
@@ -419,6 +442,10 @@ export function App() {
   const [numbersDeskScore, setNumbersDeskScore] = useState({ kpiScore: 42, qualityScore: 28 });
   const [numbersPrediction, setNumbersPrediction] = useState<MainSpecies | null>(null);
 
+  // 第 7 篇状态（Facts·眼见为实）
+  const [factsAct5Result, setFactsAct5Result] = useState<Act5Result | null>(null);
+  const [factsEndingStage, setFactsEndingStage] = useState<ConclusionStage | 'contact'>('contact');
+
   const [isMuted, setIsMuted] = useState(false);
   const [scale, setScale] = useState(computeScale);
   const [runKey, setRunKey] = useState(0);
@@ -427,36 +454,68 @@ export function App() {
   const scratcherRef = useRef<ScratcherHandle>(null);
 
   const activeEpisode = EPISODES.find(({ id }) => id === activeView);
-  const coverEpisode = slideIdx === 0 ? activeEpisode : undefined;
+  const coverEpisode =
+    activeView !== 'interests' && activeView !== 'efficiency' && activeView !== 'security' && slideIdx === 0
+      ? activeEpisode
+      : undefined;
   const activeSlides =
-    activeView === 'school'
-      ? SCHOOL_SLIDES
-      : activeView === 'numbers'
-        ? NUMBERS_SLIDES
-        : FAIRNESS_SLIDES;
+    activeView === 'liberty'
+      ? LIBERTY_SLIDES
+      : activeView === 'facts'
+        ? FACTS_SLIDES
+        : activeView === 'school'
+          ? SCHOOL_SLIDES
+          : activeView === 'numbers'
+            ? NUMBERS_SLIDES
+            : FAIRNESS_SLIDES;
   const activeNavDots =
-    activeView === 'school'
-      ? SCHOOL_NAV_DOTS
-      : activeView === 'numbers'
-        ? NUMBERS_NAV_DOTS
-        : FAIRNESS_NAV_DOTS;
-  const currentSlide = activeView === 'hub' ? null : activeSlides[slideIdx] ?? activeSlides[0];
+    activeView === 'interests'
+      ? CROWDS_NAV_DOTS
+      : activeView === 'facts'
+        ? FACTS_NAV_DOTS
+        : activeView === 'school'
+          ? SCHOOL_NAV_DOTS
+          : activeView === 'numbers'
+            ? NUMBERS_NAV_DOTS
+            : FAIRNESS_NAV_DOTS;
+  const currentCrowdsSlide =
+    activeView === 'interests' ? (CROWDS_SLIDES[slideIdx] ?? CROWDS_SLIDES[0]) : null;
+  const currentSlide =
+    activeView === 'hub' || activeView === 'interests' || activeView === 'efficiency' || activeView === 'security'
+      ? null
+      : activeSlides[slideIdx] ?? activeSlides[0];
+  const currentSlideLabel = currentCrowdsSlide?.label ?? currentSlide?.label ?? '';
+  const currentSlideDot = currentCrowdsSlide?.dot ?? currentSlide?.dot ?? 0;
   const isEndingSlide = Boolean(
     currentSlide &&
       (currentSlide.kind === 'ending' ||
         currentSlide.kind === 'numbers-ending' ||
-        currentSlide.kind === 'school-ending'),
+        currentSlide.kind === 'school-ending' ||
+        currentSlide.kind === 'facts-ending'),
   );
   const happyEndingCanvas =
-    isEndingSlide && (endingStage === 'pearl' || endingStage === 'finale');
-  const isDark = isEndingSlide
-    ? endingStage === 'credits'
-    : Boolean(currentSlide && 'dark' in currentSlide && currentSlide.dark);
+    isEndingSlide &&
+    (currentSlide?.kind === 'facts-ending'
+      ? factsEndingStage === 'pearl' || factsEndingStage === 'finale'
+      : endingStage === 'pearl' || endingStage === 'finale');
+  const isDark =
+    activeView === 'interests'
+      ? Boolean(currentCrowdsSlide?.dark)
+      : currentSlide?.kind === 'facts-ending'
+        ? factsEndingStage === 'contact' || factsEndingStage === 'credits'
+        : isEndingSlide
+          ? endingStage === 'credits'
+          : Boolean(currentSlide && 'dark' in currentSlide && currentSlide.dark);
+  const atTable = currentSlide?.kind === 'liberty-table';
   const showSplashNetwork =
-    activeView === 'hub' || slideIdx === 0 || slideIdx === 1 || happyEndingCanvas;
+    !atTable &&
+    activeView !== 'interests' &&
+    activeView !== 'efficiency' &&
+    (activeView === 'hub' || slideIdx === 0 || slideIdx === 1 || happyEndingCanvas);
 
   useEffect(() => {
     setEndingStage('lessons');
+    setFactsEndingStage('contact');
   }, [activeView, slideIdx, runKey]);
 
   useEffect(() => {
@@ -488,14 +547,21 @@ export function App() {
       document.title = '政策悖论 · 可交互社会实验合集';
       return;
     }
-    if (!currentSlide || slideIdx === 0) {
+    if (!currentSlideLabel || slideIdx === 0) {
       document.title = `${activeEpisode.fullTitle} | 政策悖论合集`;
     } else {
-      document.title = `${currentSlide.label} | ${activeEpisode.fullTitle}`;
+      document.title = `${currentSlideLabel} | ${activeEpisode.fullTitle}`;
     }
-  }, [activeEpisode, slideIdx, currentSlide]);
+  }, [activeEpisode, slideIdx, currentSlideLabel]);
 
   useEffect(() => attachLightDismissFallback(resetDialog.current), []);
+
+  useEffect(() => {
+    setMusicDuck(atTable);
+    if (!atTable && location.pathname === '/collection' && location.search) {
+      history.replaceState(null, '', location.pathname + location.hash);
+    }
+  }, [atTable]);
 
   function commitTransition(fn: () => void, scratch = true) {
     if (scratch && scratcherRef.current) {
@@ -507,7 +573,11 @@ export function App() {
   }
 
   function openEpisode(ep: PlayableEpisodeId, opts?: { scratch?: boolean }) {
-    startMusic();
+    if (ep === 'efficiency' || ep === 'security') {
+      pauseMusic();
+    } else {
+      startMusic();
+    }
     commitTransition(() => {
       setActiveView(ep);
       setSlideIdx(0);
@@ -525,7 +595,8 @@ export function App() {
   }
 
   function goTo(idx: number, opts?: { scratch?: boolean; reset?: boolean }) {
-    if (activeView === 'hub' || idx < 0 || idx >= activeSlides.length) return;
+    const total = activeView === 'interests' ? CROWDS_SLIDES.length : activeSlides.length;
+    if (activeView === 'hub' || idx < 0 || idx >= total) return;
     commitTransition(() => {
       setSlideIdx(idx);
       if (opts?.reset) setRunKey((k) => k + 1);
@@ -538,7 +609,13 @@ export function App() {
 
   function handleStartEpisode() {
     startMusic();
-    goTo(1, { scratch: false });
+    goTo(1, { scratch: activeView === 'liberty' });
+  }
+
+  function handleWakeTableAudio() {
+    if (!isMuted) {
+      startMusic();
+    }
   }
 
   function toggleMute() {
@@ -546,7 +623,7 @@ export function App() {
     setIsMuted(next);
     setMuted(next);
     if (!next) {
-      startMusic();
+      if (activeView !== 'efficiency') startMusic();
       playSound('click');
     }
   }
@@ -561,9 +638,29 @@ export function App() {
       } else if (activeView === 'numbers') {
         setNumbersDeskScore({ kpiScore: 42, qualityScore: 28 });
         setNumbersPrediction(null);
+      } else if (activeView === 'facts') {
+        setFactsAct5Result(null);
       }
       setRunKey((k) => k + 1);
     }, true);
+  }
+
+  if (activeView === 'security') {
+    return (
+      <>
+        <SecurityPasture muted={isMuted} onBackToHub={openHub} />
+        <ScratcherOverlay ref={scratcherRef} />
+      </>
+    );
+  }
+
+  if (activeView === 'efficiency') {
+    return (
+      <>
+        <EfficiencyScene key={`efficiency-${runKey}`} onBackToHub={openHub} />
+        <ScratcherOverlay ref={scratcherRef} />
+      </>
+    );
   }
 
   return (
@@ -572,6 +669,26 @@ export function App() {
         {showSplashNetwork && (
           <SplashNetworkCanvas happy={happyEndingCanvas} endingContentScale={happyEndingCanvas ? scale : undefined} />
         )}
+        {activeView === 'liberty' && (
+          <VoluntaryTable
+            key={`liberty-${runKey}`}
+            active={atTable}
+            muted={isMuted}
+            onWakeAudio={handleWakeTableAudio}
+          />
+        )}
+        {atTable ? null : activeView === 'interests' ? (
+          <CrowdsEpisodeScene
+            slideIdx={slideIdx}
+            scale={scale}
+            runKey={runKey}
+            onGoSlide={(idx, opts) => goTo(idx, opts)}
+            onStartMusic={startMusic}
+            onRestart={handleRestart}
+            onBackToHub={openHub}
+            onOpenSandbox={() => goTo(CROWDS_SANDBOX_IDX, { scratch: true })}
+          />
+        ) : (
         <div
           className="stage-frame"
           style={{
@@ -609,6 +726,10 @@ export function App() {
 
               {currentSlide.kind === 'reveal' && (
                 <RevealScene key={`reveal-${runKey}`} score={matchScore} onContinue={nextSlide} />
+              )}
+
+              {currentSlide.kind === 'criteria-lab' && (
+                <CriteriaLabScene key={`criteria-lab-${runKey}`} onContinue={nextSlide} />
               )}
 
               {currentSlide.kind === 'predict' && (
@@ -764,7 +885,45 @@ export function App() {
               )}
             </>
           )}
+
+          {/* ================= 第 7 篇：眼见为实（Facts · 事实与说服） ================= */}
+          {activeView === 'facts' && currentSlide && (
+            <>
+              {currentSlide.kind === 'text' && (
+                <TextSlide key={`${currentSlide.id}-${runKey}`} data={currentSlide.data} onNext={nextSlide} />
+              )}
+
+              {currentSlide.kind === 'facts-stage' && (
+                <FactsStageScene
+                  key={`${currentSlide.id}-${runKey}`}
+                  mode={currentSlide.mode}
+                  onFinish={(act5Res) => {
+                    if (act5Res) setFactsAct5Result(act5Res);
+                    if (currentSlide.mode === 'sandbox') {
+                      goTo(FACTS_ENDING_IDX, { scratch: true });
+                    } else {
+                      nextSlide();
+                    }
+                  }}
+                />
+              )}
+
+              {currentSlide.kind === 'facts-ending' && (
+                <FactsEndingScene
+                  key={`facts-ending-${runKey}`}
+                  result={factsAct5Result}
+                  onReplayAct5={() => goTo(FACTS_ACT5_IDX, { scratch: true, reset: true })}
+                  onOpenSandbox={() => goTo(FACTS_SANDBOX_IDX, { scratch: true, reset: true })}
+                  onRestart={handleRestart}
+                  onBackToHub={openHub}
+                  onStageChange={setFactsEndingStage}
+                />
+              )}
+            </>
+          )}
+
         </div>
+        )}
         <ScratcherOverlay ref={scratcherRef} />
       </main>
 
@@ -783,23 +942,28 @@ export function App() {
 
           {activeView === 'hub' ? (
             <span className="footer-series-tag">Deborah Stone《政策悖论》交互实验系列</span>
-          ) : slideIdx > 0 && currentSlide ? (
+          ) : !atTable && slideIdx > 0 && (currentSlide || currentCrowdsSlide) ? (
             <nav className="footer-dots" aria-label="章节导航">
               <ol>
-                {activeNavDots.map(({ dot, slideIdx: target }) => {
-                  const active = currentSlide.dot === dot;
+                {activeNavDots.map((item) => {
+                  const active = currentSlideDot === item.dot;
+                  const dotTitle =
+                    'label' in item && typeof item.label === 'string'
+                      ? item.label
+                      : activeSlides[item.slideIdx].label;
                   return (
-                    <li key={dot}>
+                    <li key={item.dot} className="footer-dot-item">
                       <button
                         type="button"
                         className={active ? 'footer-dot footer-dot--active' : 'footer-dot'}
-                        aria-label={`第 ${dot} 节`}
+                        aria-label={dotTitle}
                         aria-current={active ? 'step' : undefined}
                         onClick={() => {
                           startMusic();
-                          goTo(target, { scratch: true, reset: target === slideIdx });
+                          goTo(item.slideIdx, { scratch: true, reset: item.slideIdx === slideIdx });
                         }}
                       />
+                      <span className="footer-dot-label" aria-hidden="true">{dotTitle}</span>
                     </li>
                   );
                 })}
